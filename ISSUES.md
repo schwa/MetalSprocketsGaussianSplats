@@ -4327,3 +4327,35 @@ Expected: this package requires GeometryLite3D 0.3.x (and SwiftMesh 0.1.x where 
 Reported from SceneSprockets #378.
 
 ---
+
+## 202: Spark GPU sort only supports view-plane depth (no radial distance option)
+
++++
+status: new
+priority: medium
+kind: feature
+labels: area:sorting, effort:s
+created: 2026-12-14T19:49:26Z
++++
+
+SplatGPUSort.metal (cull+distance phase) sorts by view-space z, i.e. distance to the camera plane, not Euclidean distance to the camera position. Plane-depth ordering changes as the camera rotates without translating, which can produce popping/floaters, notably when looking down or with wide FOV. There is no way to choose the sort metric.
+
+Wanted: a selectable sort metric (view-plane depth vs radial distance to camera) for the Spark/GPU-sorted pipelines, exposed via renderer config and the CLI. Also: `IndexedDistance.distanceToCamera` is misnamed for the current plane-depth value.
+
+---
+
+## 203: Tile-based renderer only supports view-plane depth sort (no radial distance option)
+
++++
+status: new
+priority: medium
+kind: feature
+labels: area:sorting, area:tile-based, effort:s
+created: 2026-12-14T19:49:26Z
++++
+
+TileSplatBinning.metal sets depth = viewCenter.z and TileSplatSort.metal sorts by it, i.e. distance to the camera plane rather than Euclidean distance to the camera. Same rotation-dependent ordering artifacts (floaters when looking down / wide FOV) as the Spark sort. No way to choose the metric.
+
+Wanted: a selectable sort metric (view-plane depth vs radial distance) for the tile-based pipeline, consistent with the Spark renderer option and exposed via the CLI.
+
+---
