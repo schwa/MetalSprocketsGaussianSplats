@@ -40,7 +40,10 @@ struct TileBinningCountPass: Element {
 
         let shaderLibrary = try ShaderLibrary(bundle: Bundle.metalSprocketsGaussianSplatShaders)
             .namespaced("TileSplatBinning")
-        self.computeKernel = try shaderLibrary.function(named: "tile_binning_count", type: ComputeKernel.self)
+        // The count pass does not use depth, so the metric does not matter here.
+        var constants = FunctionConstants()
+        constants["fc_use_radial_distance"] = .bool(false)
+        self.computeKernel = try shaderLibrary.function(named: "tile_binning_count", type: ComputeKernel.self, constants: constants)
     }
 
     // MARK: - Element Body
@@ -111,7 +114,8 @@ struct TileBinningWritePass: Element {
         modelMatrix: simd_float4x4,
         cameraMatrix: simd_float4x4,
         drawableSize: SIMD2<Float>,
-        tileSplatResources: TileSplatResources
+        tileSplatResources: TileSplatResources,
+        sortMetric: SplatSortMetric = .viewDepth
     ) throws {
         self.splatCloud = splatCloud
         self.projectionMatrix = projectionMatrix
@@ -122,7 +126,9 @@ struct TileBinningWritePass: Element {
 
         let shaderLibrary = try ShaderLibrary(bundle: Bundle.metalSprocketsGaussianSplatShaders)
             .namespaced("TileSplatBinning")
-        self.computeKernel = try shaderLibrary.function(named: "tile_binning_write", type: ComputeKernel.self)
+        var constants = FunctionConstants()
+        constants["fc_use_radial_distance"] = .bool(sortMetric == .radialDistance)
+        self.computeKernel = try shaderLibrary.function(named: "tile_binning_write", type: ComputeKernel.self, constants: constants)
         try tileSplatResources.ensureProjectedSplatCapacity(splatCloud.count)
     }
 

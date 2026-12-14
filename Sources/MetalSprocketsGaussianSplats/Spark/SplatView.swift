@@ -62,6 +62,7 @@ public struct SplatView: View {
     @State private var stochasticSeed: UInt32 = 0
     /// MetalFX upscale factor for ``SplatRenderer/sparkGPU``. 1 disables it.
     private let metalFXScale: Float
+    private let sortMetric: SplatSortMetric
     /// Reduced-size and upscaled targets; nil when MetalFX is off or unsupported.
     @State private var metalFXTargets: MetalFXUpscaleTargets?
 
@@ -80,6 +81,7 @@ public struct SplatView: View {
         cameraMatrix: simd_float4x4,
         modelMatrix: simd_float4x4 = .identity,
         sortPrecision: SplatSortPrecision = .float16,
+        sortMetric: SplatSortMetric = .viewDepth,
         metalFXScale: Float = 1,
         projection: PerspectiveProjection = PerspectiveProjection(
             verticalAngleOfView: .degrees(60),
@@ -91,6 +93,7 @@ public struct SplatView: View {
         self.modelMatrix = modelMatrix
         self.projection = projection
         self.metalFXScale = metalFXScale
+        self.sortMetric = sortMetric
         let device = MTLCreateSystemDefaultDevice()!
         _sortResources = State(initialValue: try! GPUSortResources(device: device, capacity: splatCloud.count, precision: sortPrecision))
         let useMetalFX = metalFXScale > 1 && MetalFXUpscale.isSupported(device: device)
@@ -113,6 +116,7 @@ public struct SplatView: View {
                             modelMatrix: modelMatrix,
                             cameraMatrix: cameraMatrix,
                             drawableSize: SIMD2<Float>(inputSize),
+                            sortMetric: sortMetric,
                             resources: sortResources
                         )
                     }
@@ -123,6 +127,7 @@ public struct SplatView: View {
                         modelMatrix: modelMatrix,
                         cameraMatrix: cameraMatrix,
                         drawableSize: size,
+                        sortMetric: sortMetric,
                         resources: sortResources
                     )
                 }
@@ -132,7 +137,8 @@ public struct SplatView: View {
                     projection: projection,
                     drawableSize: size,
                     cameraMatrix: cameraMatrix,
-                    modelMatrix: modelMatrix
+                    modelMatrix: modelMatrix,
+                    sortMetric: sortMetric
                 )
             case .stochastic:
                 try RenderPass {

@@ -53,6 +53,7 @@ struct Settings {
     var supersampling: Int
     var pointsPerThread: Int
     var sortPrecision: SplatSortPrecision
+    var sortMetric: SplatSortMetric
     var capture: Bool
     var reveal: Bool
 
@@ -91,6 +92,7 @@ struct Settings {
             throw UsageError("--sort-precision must be 16 or 32")
         }
         sortPrecision = command.extra.sortPrecision ?? sortBits.flatMap(SplatSortPrecision.init(rawValue:)) ?? .float16
+        sortMetric = try command.extra.sortMetric ?? config?.enumeration("sortMetric") ?? .viewDepth
         capture = try command.extra.capture || (config?.bool("capture") ?? false)
         reveal = try command.extra.reveal || (config?.bool("reveal") ?? false)
         try validate()
@@ -220,7 +222,7 @@ struct ConfigFile {
         "cameraPosition", "cameraLookAt", "cameraUp", "cameraRotation", "cameraMatrix",
         "projectionFov", "projectionNear", "projectionFar", "dilation", "colorSpace", "upscaleFactor",
         "statistics", "warmupFrames", "measuredFrames",
-        "renderer", "supersampling", "pointsPerThread", "sortPrecision", "capture", "reveal"
+        "renderer", "supersampling", "pointsPerThread", "sortPrecision", "sortMetric", "capture", "reveal"
     ]
 
     let file: String

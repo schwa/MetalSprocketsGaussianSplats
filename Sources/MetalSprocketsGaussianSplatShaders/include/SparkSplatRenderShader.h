@@ -14,18 +14,18 @@ struct BoundingBox3D {
 
 // MARK: - IndexedDistance structure
 
-/// Sorted index with distance for depth-ordered rendering
+/// Sorted index with its sort key (view-plane depth or radial distance, per SplatSortMetric)
 #ifdef __METAL_VERSION__
 struct IndexedDistance {
     unsigned int splatIndex;
     unsigned short cloudIndex;
-    half distanceToCamera;
+    half sortDepth;
 };
 #else
 struct IndexedDistance {
     unsigned int splatIndex;
     unsigned short cloudIndex;
-    simd_half1 distanceToCamera;
+    simd_half1 sortDepth;
 };
 #endif
 

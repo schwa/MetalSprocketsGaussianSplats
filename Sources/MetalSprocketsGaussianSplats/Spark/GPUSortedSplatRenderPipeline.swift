@@ -42,6 +42,7 @@ public struct GPUSortedSplatRenderPipeline: Element {
     var useSphericalHarmonics: Bool?
     var cullEnabled: Bool
     var guardBand: Float
+    var sortMetric: SplatSortMetric
     var resources: GPUSortResources
 
     /// Creates a pipeline for mono (single-view) rendering.
@@ -55,6 +56,7 @@ public struct GPUSortedSplatRenderPipeline: Element {
         useSphericalHarmonics: Bool? = nil,
         cullEnabled: Bool = true,
         guardBand: Float = 0.2,
+        sortMetric: SplatSortMetric = .viewDepth,
         resources: GPUSortResources
     ) throws {
         try self.init(
@@ -67,6 +69,7 @@ public struct GPUSortedSplatRenderPipeline: Element {
             useSphericalHarmonics: useSphericalHarmonics,
             cullEnabled: cullEnabled,
             guardBand: guardBand,
+            sortMetric: sortMetric,
             resources: resources
         )
     }
@@ -84,6 +87,7 @@ public struct GPUSortedSplatRenderPipeline: Element {
         useSphericalHarmonics: Bool? = nil,
         cullEnabled: Bool = true,
         guardBand: Float = 0.2,
+        sortMetric: SplatSortMetric = .viewDepth,
         resources: GPUSortResources
     ) throws {
         precondition(!projectionMatrices.isEmpty, "Must have at least one projection matrix")
@@ -97,6 +101,7 @@ public struct GPUSortedSplatRenderPipeline: Element {
         self.useSphericalHarmonics = useSphericalHarmonics
         self.cullEnabled = cullEnabled
         self.guardBand = guardBand
+        self.sortMetric = sortMetric
         self.resources = resources
         try resources.ensure(capacity: splatCloud.count)
         // Advance the frame slot here, not in body. The element is constructed
@@ -123,6 +128,7 @@ public struct GPUSortedSplatRenderPipeline: Element {
                 cameraMatrices: cameraMatrices,
                 cullEnabled: cullEnabled,
                 guardBand: guardBand,
+                sortMetric: sortMetric,
                 resources: resources,
                 slotIndex: slotIndex
             )

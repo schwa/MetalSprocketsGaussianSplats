@@ -11,6 +11,9 @@ using namespace TileSplatSupport;
 
 namespace TileSplatBinning {
 
+    constant bool fc_use_radial_distance [[function_constant(0)]];
+    constant bool USE_RADIAL_DISTANCE = is_function_constant_defined(fc_use_radial_distance) ? fc_use_radial_distance : false;
+
     // MARK: - Shared Splat Processing
 
     /// Computes the tile bounds for a splat. Returns false if the splat is culled.
@@ -52,8 +55,8 @@ namespace TileSplatBinning {
             return false;
         }
 
-        // Depth for sorting: negative Z, so closer is a larger value.
-        depth = viewCenter.z;
+        // Depth for sorting: negative, so closer is a larger value.
+        depth = USE_RADIAL_DISTANCE ? -length(viewCenter) : viewCenter.z;
 
         float4 clipCenter = projectionMatrix * float4(viewCenter, 1.0);
 

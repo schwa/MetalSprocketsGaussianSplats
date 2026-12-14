@@ -11,6 +11,15 @@
   is at `0,0,5`. `--config` keys are the camelCase long flag names (`scene`, `cameraLookAt`,
   `projectionNear`, ...), and unknown keys are an error. Exit codes: 64 usage, 65 unreadable
   scene, 1 render failure.
+- `IndexedDistance.distanceToCamera` is renamed to `sortDepth`.
+
+### Features
+
+- Added `SplatSortMetric` (`.viewDepth`, default, or `.radialDistance`) to choose the sort
+  key for the GPU-sorted spark and tile-based renderers. It is a compile-time function
+  constant. Exposed on `GPUSplatSortComputePass`, `GPUSortedSplatRenderPipeline`,
+  `SplatView`, `TileBasedSplatPass`, `OffscreenSplatRenderer.Configuration`, and the CLI
+  (`--sort-metric`).
 
 ## 0.1.9
 

@@ -21,6 +21,7 @@ public struct TileBasedSplatPass: Element {
     private var debugTileBorders: Bool
     private var showHeatMap: Bool
     private var colorLoadAction: MTLLoadAction?
+    private var sortMetric: SplatSortMetric
     var onFrameCompleted: (@Sendable (TileSplatResources) -> Void)?
     private var drawableSize: SIMD2<Float>
 
@@ -34,8 +35,10 @@ public struct TileBasedSplatPass: Element {
         modelMatrix: simd_float4x4 = .identity,
         debugTileBorders: Bool = false,
         showHeatMap: Bool = false,
-        colorLoadAction: MTLLoadAction? = nil
+        colorLoadAction: MTLLoadAction? = nil,
+        sortMetric: SplatSortMetric = .viewDepth
     ) throws {
+        self.sortMetric = sortMetric
         self.splatCloud = splatCloud
         self.projection = projection
         self.drawableSize = drawableSize
@@ -79,7 +82,8 @@ public struct TileBasedSplatPass: Element {
                 modelMatrix: modelMatrix,
                 cameraMatrix: cameraMatrix,
                 drawableSize: drawableSize,
-                tileSplatResources: resources
+                tileSplatResources: resources,
+                sortMetric: sortMetric
             )
 
             // Pass 2: sort the splats within each tile by depth.

@@ -9,3 +9,5 @@ extension SplatSortPrecision: ExpressibleByArgument {
         self = precision
     }
 }
+
+extension SplatSortMetric: ExpressibleByArgument {}

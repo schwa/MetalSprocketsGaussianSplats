@@ -13,6 +13,8 @@ namespace SplatGPUSort {
 
 constant uint RADIX = 256;
 constant bool use_float32_keys [[function_constant(7)]];
+constant bool fc_use_radial_distance [[function_constant(8)]];
+constant bool USE_RADIAL_DISTANCE = is_function_constant_defined(fc_use_radial_distance) ? fc_use_radial_distance : false;
 
 inline uint floatFlip32(uint bits) {
     return bits ^ ((bits & 0x80000000u) ? 0xFFFFFFFFu : 0x80000000u);
@@ -91,7 +93,9 @@ kernel void splatCullMark(device const SparkSplat  *splats      [[buffer(0)]],
             float4 viewPos1 = p.modelView1 * float4(position, 1.0);
             alive = splatPassesCull(p.projection1 * viewPos1, p.guardBand);
         }
-        float distance = viewPos.z * (p.reversed ? -1.0 : 1.0);
+        // Negative so farther sorts first, matching view-space z.
+        float depth = USE_RADIAL_DISTANCE ? -length(viewPos.xyz) : viewPos.z;
+        float distance = depth * (p.reversed ? -1.0 : 1.0);
         uint key = use_float32_keys
             ? floatFlip32(as_type<uint>(distance))
             : uint(min(floatFlip16(as_type<ushort>(half(distance))), kMaxSurvivorKey));
@@ -281,7 +285,7 @@ kernel void splatRadixScatter(device const uint2 *inRecords  [[buffer(0)]],
                 }
                 out.splatIndex = rec.y - cloudBases[low];
                 out.cloudIndex = ushort(low);
-                out.distanceToCamera = use_float32_keys
+                out.sortDepth = use_float32_keys
                     ? half(as_type<float>(floatUnflip32(rec.x)))
                     : as_type<half>(floatUnflip16(ushort(rec.x & 0xFFFFu)));
                 ((device IndexedDistance *)outRecords)[base + rank] = out;

@@ -115,6 +115,9 @@ struct ExtraOptions: ParsableArguments {
     @Option(help: "GPU sort depth-key precision: 16 or 32 bits. (default: 16)")
     var sortPrecision: SplatSortPrecision?
 
+    @Option(help: "Sort metric for spark and tile-based renderers: viewDepth or radialDistance. (default: viewDepth)")
+    var sortMetric: SplatSortMetric?
+
     @Flag(help: "Enable Metal frame capture for debugging in Xcode.")
     var capture = false
 

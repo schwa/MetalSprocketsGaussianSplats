@@ -66,6 +66,8 @@ public final class OffscreenSplatRenderer {
         /// Sample GPU timestamps each frame and report them in ``FrameReport``.
         public var collectGPUCounters: Bool
         public var sortPrecision: SplatSortPrecision
+        /// Sort metric for the spark and tile-based renderers.
+        public var sortMetric: SplatSortMetric
         /// MetalFX spatial upscale factor for the spark renderer. Values above
         /// 1 render at `size / metalFXScale` and upscale to full size.
         /// Other renderers ignore it.
@@ -88,6 +90,7 @@ public final class OffscreenSplatRenderer {
             pointPointsPerThread: Int = 4,
             collectGPUCounters: Bool = false,
             sortPrecision: SplatSortPrecision = .float16,
+            sortMetric: SplatSortMetric = .viewDepth,
             metalFXScale: Float = 1,
             sparkTuning: SplatRenderTuning = .default,
             colorPixelFormat: MTLPixelFormat = .bgra8Unorm_srgb
@@ -102,6 +105,7 @@ public final class OffscreenSplatRenderer {
             self.pointPointsPerThread = pointPointsPerThread
             self.collectGPUCounters = collectGPUCounters
             self.sortPrecision = sortPrecision
+            self.sortMetric = sortMetric
             self.metalFXScale = metalFXScale
             self.sparkTuning = sparkTuning
             self.colorPixelFormat = colorPixelFormat
@@ -304,6 +308,7 @@ public final class OffscreenSplatRenderer {
                 projectionMatrix: projectionMatrix,
                 modelMatrix: modelMatrix,
                 cameraMatrix: cameraMatrix,
+                sortMetric: configuration.sortMetric,
                 resources: gpuSortResources,
                 slotIndex: slot
             )
@@ -363,7 +368,8 @@ public final class OffscreenSplatRenderer {
             projection: projection,
             drawableSize: drawableSize,
             cameraMatrix: cameraMatrix,
-            modelMatrix: modelMatrix
+            modelMatrix: modelMatrix,
+            sortMetric: configuration.sortMetric
         )
         try render(pass: pass, in: offscreenRenderer)
         return FrameReport(render: renderSampleBox.take())

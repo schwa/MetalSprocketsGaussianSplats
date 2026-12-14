@@ -161,7 +161,7 @@ public struct SplatIndices: Sendable, Equatable {
 
 extension IndexedDistance: @retroactive Equatable {
     public static func == (lhs: IndexedDistance, rhs: IndexedDistance) -> Bool {
-        lhs.distanceToCamera == rhs.distanceToCamera
+        lhs.sortDepth == rhs.sortDepth
             && lhs.splatIndex == rhs.splatIndex
             && lhs.cloudIndex == rhs.cloudIndex
     }

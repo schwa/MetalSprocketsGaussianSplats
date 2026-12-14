@@ -26,6 +26,7 @@ public struct GPUSplatSortComputePass: Element {
     var cullEnabled: Bool
     var guardBand: Float
     var reversed: Bool
+    var sortMetric: SplatSortMetric
     var resources: GPUSortResources
     var slotIndex: Int
 
@@ -47,6 +48,7 @@ public struct GPUSplatSortComputePass: Element {
         cullEnabled: Bool = true,
         guardBand: Float = 0.2,
         reversed: Bool = false,
+        sortMetric: SplatSortMetric = .viewDepth,
         resources: GPUSortResources,
         slotIndex: Int
     ) throws {
@@ -58,6 +60,7 @@ public struct GPUSplatSortComputePass: Element {
             cullEnabled: cullEnabled,
             guardBand: guardBand,
             reversed: reversed,
+            sortMetric: sortMetric,
             resources: resources,
             slotIndex: slotIndex
         )
@@ -72,6 +75,7 @@ public struct GPUSplatSortComputePass: Element {
         cullEnabled: Bool = true,
         guardBand: Float = 0.2,
         reversed: Bool = false,
+        sortMetric: SplatSortMetric = .viewDepth,
         resources: GPUSortResources,
         slotIndex: Int
     ) throws {
@@ -83,6 +87,7 @@ public struct GPUSplatSortComputePass: Element {
             cullEnabled: cullEnabled,
             guardBand: guardBand,
             reversed: reversed,
+            sortMetric: sortMetric,
             resources: resources,
             slotIndex: slotIndex
         )
@@ -98,6 +103,7 @@ public struct GPUSplatSortComputePass: Element {
         cullEnabled: Bool = true,
         guardBand: Float = 0.2,
         reversed: Bool = false,
+        sortMetric: SplatSortMetric = .viewDepth,
         resources: GPUSortResources,
         slotIndex: Int
     ) throws {
@@ -113,13 +119,16 @@ public struct GPUSplatSortComputePass: Element {
         self.cullEnabled = cullEnabled
         self.guardBand = guardBand
         self.reversed = reversed
+        self.sortMetric = sortMetric
         self.resources = resources
         self.slotIndex = slotIndex
 
         let shaderLibrary = try ShaderLibrary(bundle: Bundle.metalSprocketsGaussianSplatShaders).namespaced("SplatGPUSort")
         var keyConstants = FunctionConstants()
         keyConstants["use_float32_keys"] = .bool(resources.precision == .float32)
-        self.cullMark = try shaderLibrary.function(named: "splatCullMark", type: ComputeKernel.self, constants: keyConstants)
+        var cullConstants = keyConstants
+        cullConstants["fc_use_radial_distance"] = .bool(sortMetric == .radialDistance)
+        self.cullMark = try shaderLibrary.function(named: "splatCullMark", type: ComputeKernel.self, constants: cullConstants)
         self.compactScanBlocks = try shaderLibrary.function(named: "splatCompactScanBlocks", type: ComputeKernel.self)
         self.compactScatter = try shaderLibrary.function(named: "splatCompactScatter", type: ComputeKernel.self)
         self.histogram = try shaderLibrary.function(named: "splatRadixHistogram", type: ComputeKernel.self)

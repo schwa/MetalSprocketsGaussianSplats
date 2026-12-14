@@ -22,6 +22,7 @@ public struct TileBasedSplatPipeline: Element {
     var tileSplatResources: TileSplatResources
     var debugTileBorders: Bool
     var showHeatMap: Bool
+    var sortMetric: SplatSortMetric
 
     // MARK: - Initialization
 
@@ -33,8 +34,10 @@ public struct TileBasedSplatPipeline: Element {
         drawableSize: SIMD2<Float>,
         tileSplatResources: TileSplatResources,
         debugTileBorders: Bool = false,
-        showHeatMap: Bool = false
+        showHeatMap: Bool = false,
+        sortMetric: SplatSortMetric = .viewDepth
     ) {
+        self.sortMetric = sortMetric
         self.splatCloud = splatCloud
         self.projectionMatrix = projectionMatrix
         self.modelMatrix = modelMatrix
@@ -74,7 +77,8 @@ public struct TileBasedSplatPipeline: Element {
                 modelMatrix: modelMatrix,
                 cameraMatrix: cameraMatrix,
                 drawableSize: drawableSize,
-                tileSplatResources: tileSplatResources
+                tileSplatResources: tileSplatResources,
+                sortMetric: sortMetric
             )
 
             // Pass 2: sort each tile's splat list by depth (front-to-back).

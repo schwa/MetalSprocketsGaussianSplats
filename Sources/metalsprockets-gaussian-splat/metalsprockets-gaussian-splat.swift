@@ -165,6 +165,7 @@ private func render(_ settings: Settings) throws {
             pointPointsPerThread: settings.pointsPerThread,
             collectGPUCounters: settings.statistics != nil,
             sortPrecision: settings.sortPrecision,
+            sortMetric: settings.sortMetric,
             metalFXScale: Float(upscaleFactor ?? 1),
             sparkTuning: tuning,
             // srgb writes splat colors as they are, so the target does no encoding.
