@@ -4383,3 +4383,83 @@ Open questions:
 - Platform/GPU availability of the denoised scaler.
 
 ---
+
+## 205: SH degree 4 splats are loaded as degree 3 with corrupted coefficients
+
++++
+status: new
+priority: medium
+kind: bug
+created: 2026-12-16T18:13:20Z
++++
+
+Files with 4 SH bands (24 f_rest coefficients per channel) are reported and rendered as SH degree 3.
+
+## Repro
+1. `splat-transform LittlestTokyo-SH4-BDHTiVVs.sog out.ply` (Gaussian-Splat-Lite SOG v3, `shN.bands: 4`, centroids 1536 wide = 64 x 24).
+2. Open `out.ply` in Radiance or the CLI.
+
+## Expected
+SH degree 4 is used, or at least degree 0-3 coefficients are read correctly.
+
+## Actual
+- Inspector shows `SH Degree 3`.
+- The PLY has 72 `f_rest_*` (channel-major, 24 per channel). With `shCoefficientCount = 15`, `PLYDecodeShader.decode` reads G and B from `18 + 15*channel + coefficient`, which points into the red block. G/B view-dependent color is wrong.
+- SOG v3 with `shN.bands: 4` is presumably affected the same way (not verified).
+
+## Notes
+- `evaluateSH` and the coefficient buffer layout only support degree <= 3.
+
+---
+
+## 206: SOG v3 opacity above 1 (wide-kernel splats) is clamped to a plain Gaussian
+
++++
+status: new
+priority: low
+kind: enhancement
+created: 2026-12-16T18:15:05Z
++++
+
+Gaussian-Splat-Lite SOG v3 stores opacity as mass = (alpha/204)^2, range 0..1.5625. Mass <= 1 is ordinary opacity. Mass > 1 (alpha bytes 205-255) selects a wide kernel: Lite renders `1 - (1 - g)^power`, with `power` solved so the kernel mass matches. The result is an opaque flat core with a sharper edge.
+
+MSGS clamps mass to 1 (`SOGDecodeShader.metal`, v3 alpha path) and renders a normal Gaussian. Splats that use the wide kernel look softer and thinner than in Lite.
+
+## Caveats
+- No known test file uses it. `LittlestTokyo-SH4-BDHTiVVs.sog` has no alpha bytes above 204, so this is not the cause of its fuzzy rendering (that is the v3 rotation layout).
+- Unknown how common such files are. Lite's encoder emits them when the source mass is > 1 (`mass_to_opacity` in `rust/gaussian-splat-lib/src/opacity.rs`). Standard PLY sigmoid opacity can never exceed 1.
+- Unverified whether other renderers (e.g. Spark 2) have a matching extension; this may be Lite-specific.
+- Support touches every renderer, not only the decoder: `SparkSplat.color` stores alpha as a uchar (no room for > 1), and each renderer needs the per-splat kernel power plus Lite's support-radius and edge-fade handling (`src/rendering/webgl/shaders/splatVertex.glsl`, `splatFragment.glsl` in github.com/WilliamLiu-1997/Gaussian-Splat-Lite).
+- The current clamp is documented in a code comment as intentional, so this is a missing feature, not a regression.
+
+---
+
+## 207: SOG v3 rotations decoded from the wrong textures (pre-release layout)
+
++++
+status: new
+priority: high
+kind: bug
+created: 2026-12-16T18:16:32Z
++++
+
+MSGS reads SOG v3 rotations from the alpha channels of `means_l`, `means_u` and `scales` (`SOGReaderGPU.swift:78`, `SOGDecodeShader.metal` v3 branch). That was the layout in the original v3 proposal (playcanvas/splat-transform#362). Before release it changed: splat-transform PR #379 (merged 2026-11-12) moved the same 24-bit exp-map rotation into the RGB of `quats.webp`, with alpha fixed at 255. Current writers use the new layout: splat-transform 3.13.x and Gaussian-Splat-Lite >= 1.9.0 (CHANGELOG lists it as breaking).
+
+With a current v3 file all three alpha bytes are 255, so every splat decodes to the same rotation. Scenes render with uniform streaks in one direction instead of oriented splats.
+
+## Repro
+1. Open `LittlestTokyo-SH4-BDHTiVVs.sog` (Gaussian-Splat-Lite v1.11.1, `version: 3`, contains `quats.webp`) in Radiance or the CLI.
+2. Compare with https://gaussian-splat-lite-preview.vercel.app/examples/#basic-viewer.
+
+## Expected
+Sharp render that matches the reference viewer.
+
+## Actual
+Fuzzy, streaked render. All splats share one orientation.
+
+## Notes
+- Both layouts declare `version: 3`, so files written with the old draft layout cannot be told apart by version.
+- Reference implementation: splat-transform `src/lib/readers/read-sog.ts` and `src/lib/utils/quat-expmap.ts`. The proposal issue #362 still describes the old layout and is out of date.
+- Homebrew `splat-transform` 3.11 also uses the old layout, so converting with it to PLY reproduces the same streaks. It is not a useful reference.
+
+---
