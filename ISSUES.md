@@ -2298,12 +2298,13 @@ RFC 0005 proposal 7: revisit the 64-bit framebuffer packing - the paper's 28-bit
 ## 112: PointSplat: flashback/stale-frame artifacts during camera rotation
 
 +++
-status: open
+status: closed
 priority: low
 kind: bug
 labels: not-testable, effort:m, area:pointsplat
 created: 2026-07-22T02:48:17Z
-updated: 2026-12-16T18:34:05Z
+updated: 2026-12-16T18:42:41Z
+closed: 2026-12-16T18:42:41Z
 +++
 
 Rotating the camera shows content that looks a frame or several old, as if rendering lags the camera. Reproduces with temporal point reuse disabled (reuseFactor = 0, #107 reverted), so seeding is not (or not the only) cause.
@@ -2314,6 +2315,8 @@ Suspects, untested:
 - Pre-existing: reprojection ghosting the paper itself admits to.
 
 Repro: demo, PointSplat renderer, rotate camera. Bisect by toggling reprojection (#74 toggle) and reverting #105 to binary occlusion.
+
+- `2026-12-16T18:42:41Z`: Closing; will refile if seen again.
 
 ---
 
