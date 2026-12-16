@@ -3313,12 +3313,13 @@ Add SGS file-format support, including format detection, decoding into the libra
 ## 159: Avoid rendering unchanged splat scenes
 
 +++
-status: open
+status: closed
 priority: medium
 kind: enhancement
 labels: performance, power, effort:m, area:rendering
 created: 2026-08-27T06:05:48Z
-updated: 2026-12-16T18:46:56Z
+updated: 2026-12-16T19:05:09Z
+closed: 2026-12-16T19:05:09Z
 +++
 
 Splat rendering currently produces frames continuously even when the visible scene is unchanged. This wastes GPU time and power when splat data, transforms, camera state, viewport, renderer configuration, and other render inputs remain stable.

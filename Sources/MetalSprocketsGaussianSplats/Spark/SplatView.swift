@@ -68,6 +68,7 @@ public struct SplatView: View {
     /// Reduced-size and upscaled targets; nil when MetalFX is off or unsupported.
     @State private var metalFXTargets: MetalFXUpscaleTargets?
     private let device: MTLDevice
+    @State private var renderedDrawableSize: CGSize = .zero
 
     /// Creates a `SplatView` that renders the given splat cloud.
     ///
@@ -132,90 +133,21 @@ public struct SplatView: View {
     }
 
     public var body: some View {
+        // Reading the size makes a resize update the view, which requests a
+        // frame. Remove when MetalSprockets#606 is fixed.
+        // swiftlint:disable:next redundant_discardable_let
+        let _ = renderedDrawableSize
         RenderView { context, drawableSize in
-            let projectionMatrix = projection.projectionMatrix(for: drawableSize)
-            let size = SIMD2<Float>(Float(drawableSize.width), Float(drawableSize.height))
-            switch renderer {
-            case .sparkGPU:
-                if let metalFXTargets {
-                    let outputSize = SIMD2<Int>(Int(drawableSize.width), Int(drawableSize.height))
-                    let inputSize = SIMD2<Int>(max(1, Int((size.x / metalFXScale).rounded())), max(1, Int((size.y / metalFXScale).rounded())))
-                    try MetalFXUpscaledContent(targets: metalFXTargets, inputSize: inputSize, outputSize: outputSize, pixelFormat: .bgra8Unorm_srgb) {
-                        try GPUSortedSplatRenderPipeline(
-                            splatClouds: splatClouds,
-                            projectionMatrices: [projectionMatrix],
-                            modelMatrix: modelMatrix,
-                            cameraMatrices: [cameraMatrix],
-                            drawableSize: SIMD2<Float>(inputSize),
-                            sortMetric: sortMetric,
-                            resources: sortResources
-                        )
-                    }
-                } else {
-                    try GPUSortedSplatRenderPipeline(
-                        splatClouds: splatClouds,
-                        projectionMatrices: [projectionMatrix],
-                        modelMatrix: modelMatrix,
-                        cameraMatrices: [cameraMatrix],
-                        drawableSize: size,
-                        sortMetric: sortMetric,
-                        resources: sortResources
-                    )
-                }
-            case .tileBased:
-                try TileBasedSplatPass(
-                    splatCloud: splatCloud,
-                    projection: projection,
-                    drawableSize: size,
-                    cameraMatrix: cameraMatrix,
-                    modelMatrix: modelMatrix,
-                    sortMetric: sortMetric
-                )
-            case .stochastic:
-                try RenderPass {
-                    try StochasticSplatRenderPipeline(
-                        splatCloud: splatCloud,
-                        projectionMatrix: projectionMatrix,
-                        modelMatrix: modelMatrix,
-                        cameraMatrix: cameraMatrix,
-                        drawableSize: size,
-                        frameTime: stochasticSeed
-                    )
-                    .depthCompare(function: .less, writes: true)
-                }
-                .renderPassDescriptorModifier { descriptor in
-                    descriptor.renderTargetArrayLength = 1
-                }
-            case .pointSplat:
-                // PointSplat's fixed-point depth needs a finite range. Derive
-                // it from the projection. Reversed-infinite-Z gets a finite far
-                // value only for quantization.
-                let depthRange: ClosedRange<Float> = switch projection.depthMode {
-                case .standard(let zClip), .reversed(let zClip):
-                    zClip
-                case .reversedInfinite(let zNear):
-                    zNear...1_000
-                }
-                // Throwing here would be fatal in RenderView (#171), so draw nothing.
-                if renderer.isSupported(on: device) {
-                    try PointSplatRenderPipeline(
-                        splatCloud: splatCloud,
-                        projectionMatrix: projectionMatrix,
-                        modelMatrix: modelMatrix,
-                        cameraMatrix: cameraMatrix,
-                        drawableSize: size,
-                        frameIndex: UInt32(truncatingIfNeeded: context.frameUniforms.index),
-                        configuration: .init(
-                            depthRange: depthRange,
-                            supersampling: pointSplatSupersamplingSetting,
-                            pointsPerThread: pointSplatPointsPerThreadSetting,
-                            reprojection: pointSplatReprojection,
-                            statistics: pointSplatStatistics
-                        )
-                    )
-                }
+            if renderer == .pointSplat {
+                // Point accumulates over frames, so it keeps drawing.
+                context.requestFrame()
             }
+            return try frame(context: context, drawableSize: drawableSize)
         }
+        // Draw only when SwiftUI updates the view (camera, model, renderer,
+        // size) instead of every display refresh (#159).
+        .metalIsPaused(true)
+        .onDrawableSizeChange { renderedDrawableSize = $0 }
         .overlay(alignment: .top) {
             if splatClouds.count > 1, renderer != .sparkGPU {
                 Text("Only the Spark GPU renderer draws multiple clouds. Showing the first.")
@@ -286,6 +218,92 @@ public struct SplatView: View {
 
     /// PointSplat constants overlay: splat count, sampling settings, and the
     /// derived per-frame point budget for the current view size.
+    @ElementBuilder
+    private func frame(context: RenderViewContext, drawableSize: CGSize) throws -> some Element {
+        let projectionMatrix = projection.projectionMatrix(for: drawableSize)
+        let size = SIMD2<Float>(Float(drawableSize.width), Float(drawableSize.height))
+        switch renderer {
+        case .sparkGPU:
+            if let metalFXTargets {
+                let outputSize = SIMD2<Int>(Int(drawableSize.width), Int(drawableSize.height))
+                let inputSize = SIMD2<Int>(max(1, Int((size.x / metalFXScale).rounded())), max(1, Int((size.y / metalFXScale).rounded())))
+                try MetalFXUpscaledContent(targets: metalFXTargets, inputSize: inputSize, outputSize: outputSize, pixelFormat: .bgra8Unorm_srgb) {
+                    try GPUSortedSplatRenderPipeline(
+                        splatClouds: splatClouds,
+                        projectionMatrices: [projectionMatrix],
+                        modelMatrix: modelMatrix,
+                        cameraMatrices: [cameraMatrix],
+                        drawableSize: SIMD2<Float>(inputSize),
+                        sortMetric: sortMetric,
+                        resources: sortResources
+                    )
+                }
+            } else {
+                try GPUSortedSplatRenderPipeline(
+                    splatClouds: splatClouds,
+                    projectionMatrices: [projectionMatrix],
+                    modelMatrix: modelMatrix,
+                    cameraMatrices: [cameraMatrix],
+                    drawableSize: size,
+                    sortMetric: sortMetric,
+                    resources: sortResources
+                )
+            }
+        case .tileBased:
+            try TileBasedSplatPass(
+                splatCloud: splatCloud,
+                projection: projection,
+                drawableSize: size,
+                cameraMatrix: cameraMatrix,
+                modelMatrix: modelMatrix,
+                sortMetric: sortMetric
+            )
+        case .stochastic:
+            try RenderPass {
+                try StochasticSplatRenderPipeline(
+                    splatCloud: splatCloud,
+                    projectionMatrix: projectionMatrix,
+                    modelMatrix: modelMatrix,
+                    cameraMatrix: cameraMatrix,
+                    drawableSize: size,
+                    frameTime: stochasticSeed
+                )
+                .depthCompare(function: .less, writes: true)
+            }
+            .renderPassDescriptorModifier { descriptor in
+                descriptor.renderTargetArrayLength = 1
+            }
+        case .pointSplat:
+            // PointSplat's fixed-point depth needs a finite range. Derive
+            // it from the projection. Reversed-infinite-Z gets a finite far
+            // value only for quantization.
+            let depthRange: ClosedRange<Float> = switch projection.depthMode {
+            case .standard(let zClip), .reversed(let zClip):
+                zClip
+            case .reversedInfinite(let zNear):
+                zNear...1_000
+            }
+            // Throwing here would be fatal in RenderView (#171), so draw nothing.
+            if renderer.isSupported(on: device) {
+                try PointSplatRenderPipeline(
+                    splatCloud: splatCloud,
+                    projectionMatrix: projectionMatrix,
+                    modelMatrix: modelMatrix,
+                    cameraMatrix: cameraMatrix,
+                    drawableSize: size,
+                    frameIndex: UInt32(truncatingIfNeeded: context.frameUniforms.index),
+                    configuration: .init(
+                        depthRange: depthRange,
+                        supersampling: pointSplatSupersamplingSetting,
+                        pointsPerThread: pointSplatPointsPerThreadSetting,
+                        reprojection: pointSplatReprojection,
+                        statistics: pointSplatStatistics
+                    )
+                )
+            }
+        }
+    }
+
     private var pointSplatStats: some View {
         GeometryReader { proxy in
             let supersampling = pointSplatSupersamplingSetting
