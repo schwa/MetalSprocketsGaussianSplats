@@ -3318,7 +3318,7 @@ priority: medium
 kind: enhancement
 labels: performance, power, effort:m, area:rendering
 created: 2026-08-27T06:05:48Z
-updated: 2026-12-16T18:34:05Z
+updated: 2026-12-16T18:46:56Z
 +++
 
 Splat rendering currently produces frames continuously even when the visible scene is unchanged. This wastes GPU time and power when splat data, transforms, camera state, viewport, renderer configuration, and other render inputs remain stable.
@@ -3326,6 +3326,7 @@ Splat rendering currently produces frames continuously even when the visible sce
 Expected behavior: render a new frame when a render-affecting input changes or an animation requires it. Reuse the existing frame while the scene is unchanged. Changes to transforms, splat data, camera state, viewport size, renderer configuration, and other visible inputs must invalidate the frame.
 
 - `2026-10-23T21:16:18Z`: Investigated SplatView/RenderView. Punting: MetalSprockets RenderView's update closure never sets needsDisplay, so enabling .metalEnableSetNeedsDisplay(true)/.metalIsPaused(true) would freeze the view on input changes. A real fix needs a MetalSprockets change (mark needsDisplay in RenderView's update when on-demand drawing is enabled), plus a per-renderer opt-out: stochastic and PointSplat accumulate across frames and need continuous drawing. Unblocker: OK to change MetalSprockets RenderView first (separate repo), or should SplatView own an explicit invalidation API?
+- `2026-12-16T18:46:56Z`: MetalSprockets #553 (0.3.9) added on-demand RenderView: SwiftUI updates render a frame, and RenderViewContext.requestFrame() asks for one. This package pins MetalSprockets 0.2.9.
 
 ---
 
@@ -3444,12 +3445,13 @@ Multi-cloud GPU sort (cloudIndex propagation) tracked separately in #172.
 ## 164: visionOS Spark renderer uses a single shared sort order across both eyes
 
 +++
-status: open
+status: closed
 priority: low
 kind: bug
 labels: effort:m, area:sorting, visionOS
 created: 2026-09-14T16:29:26Z
-updated: 2026-12-16T18:34:05Z
+updated: 2026-12-16T18:46:56Z
+closed: 2026-12-16T18:46:56Z
 +++
 
 The visionOS immersive Spark path (`SplatImmersiveContent` / `SplatImmersiveGPUSortElement`) sorts once for the whole frame using the left-eye depth as the sort key, then renders both eyes from that one order via vertex amplification.
@@ -3459,6 +3461,8 @@ The removed CPU sort path (issue #139) previously sorted each eye separately, gi
 Restore per-eye sort ordering for the GPU path on visionOS: sort each eye independently (its own GPU sort by that eye's depth) and render each eye with its own sorted indices, rather than sharing one order.
 
 Introduced by the CPU-sort removal in #139.
+
+- `2026-12-16T18:46:56Z`: Closing; refile if a visible stereo artifact shows up.
 
 ---
 
@@ -4332,12 +4336,12 @@ Left over from #197.
 ## 199: SOG model: antialiased is ignored
 
 +++
-status: open
+status: blocked
 priority: medium
 kind: bug
 labels: area:sog, area:shaders, effort:s
 created: 2026-11-11T02:42:40Z
-updated: 2026-11-11T04:24:21Z
+updated: 2026-12-16T18:46:56Z
 +++
 
 SOG meta.json can have `"model": "antialiased"` (v2 and v3). The sample `cluster-fly.sog` has it. Scenes trained in that mode expect the anti-aliasing opacity scale `sqrt(det Σ / det(Σ + filter))`, with a 0.1 px² filter instead of the 0.3 px² dilation (see the SOG v3 proposal, playcanvas/splat-transform#362, "Rendering opacity above 1").
@@ -4345,6 +4349,7 @@ SOG meta.json can have `"model": "antialiased"` (v2 and v3). The sample `cluster
 The reader does not read `model`, and the Spark renderer uses the default tuning (0.3 px² dilation, no opacity scale, #196) for every scene. `SplatRenderTuning.antialiasOpacityScale` (#192) exists, but nothing sets it from the file.
 
 - `2026-11-11T04:26:52Z`: Tried: read meta.json "model" into SplatBufferResult.renderModel, added SplatRenderTuning(model:) (antialiased = 0.1 px² filter + opacity scale, per the SOG v3 spec text), and used it in the CLI. Result: cluster-fly.sog (tagged antialiased) dropped from 38.4 to 28.1 dB against the splat-render gsplat reference, while cluster-fly.ply (same capture, no tag) stays at 38.0 dB. The gsplat reference renders classic mode, so this only shows disagreement with it, not that the change is wrong. Punting: I cannot tell whether cluster-fly was really trained antialiased, or whether the filter should be 0.1 px² (SOG spec) or 0.3 px² with compensation (gsplat antialiased). Unblocker: a scene with known antialiased training and ground-truth images, or a gsplat reference rendered with rasterize_mode="antialiased" to compare against.
+- `2026-12-16T18:46:56Z`: Blocked: needs a scene with known antialiased training and ground truth, or a gsplat reference rendered with rasterize_mode="antialiased".
 
 ---
 
