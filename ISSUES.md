@@ -3040,9 +3040,9 @@ References:
 status: open
 priority: medium
 kind: enhancement
-labels: effort:m
+labels: effort:m, area:rendering
 created: 2026-08-25T01:58:54Z
-updated: 2026-12-16T18:34:05Z
+updated: 2026-12-16T18:35:40Z
 +++
 
 The debug renderer can color splats by properties such as size, depth, opacity, and cloud index, but it cannot consume a per-splat classification ID and assign a categorical color.
@@ -3099,9 +3099,9 @@ Debug rendering should be available as a separate Swift Package Manager product 
 status: open
 priority: low
 kind: enhancement
-labels: effort:s
+labels: effort:s, area:io
 created: 2026-08-25T17:59:31Z
-updated: 2026-12-16T18:34:05Z
+updated: 2026-12-16T18:35:40Z
 +++
 
 Binary little-endian PLY files use the GPU decoder, but binary big-endian files fall back to CPU decoding. This makes loading large big-endian PLY files substantially slower than equivalent little-endian files.
@@ -3150,9 +3150,9 @@ cSettings: [
 status: open
 priority: low
 kind: enhancement
-labels: effort:s
+labels: effort:s, area:io, area:sog
 created: 2026-08-27T03:01:37Z
-updated: 2026-12-16T18:34:05Z
+updated: 2026-12-16T18:35:40Z
 +++
 
 SOGReaderGPU loads every archive entry through ZipArchive.data(for:), allocating and copying each complete entry into Data before image decoding and Metal upload. SOG bundles use stored ZIP entries, and SwiftZipReader exposes span-based access for those entries.
@@ -3167,9 +3167,9 @@ Expected: stored SOG payloads can flow from the memory-mapped archive into decod
 status: open
 priority: medium
 kind: feature
-labels: effort:xl
+labels: effort:xl, area:io
 created: 2026-08-27T03:59:48Z
-updated: 2026-12-16T18:34:05Z
+updated: 2026-12-16T18:35:40Z
 +++
 
 Provide a shared writer API for every splat format the library can read, including PLY, SPZ, and SOG. Writers must support Data and file URL output, preserve spherical harmonics where the destination format permits it, and report lossy or unsupported conversions.
@@ -3182,9 +3182,9 @@ Provide a shared writer API for every splat format the library can read, includi
 status: open
 priority: medium
 kind: feature
-labels: effort:xl
+labels: effort:xl, area:splats
 created: 2026-08-27T03:59:49Z
-updated: 2026-12-16T18:34:05Z
+updated: 2026-12-16T18:35:40Z
 +++
 
 Provide an editable splat-cloud representation that supports inserting, updating, and deleting splats while preserving stable identities. It must support rebuilding or updating the GPU buffers after edits and recovering editable data from loaded clouds.
@@ -3197,9 +3197,9 @@ Provide an editable splat-cloud representation that supports inserting, updating
 status: open
 priority: medium
 kind: feature
-labels: effort:xl
+labels: effort:xl, area:rendering
 created: 2026-08-27T03:59:49Z
-updated: 2026-12-16T18:34:05Z
+updated: 2026-12-16T18:35:40Z
 +++
 
 Support point picking, screen-space marquee selection, and 3D bounding-box selection. Selection results must use stable splat identities rather than transient sorted or render-buffer indices.
@@ -3212,9 +3212,9 @@ Support point picking, screen-space marquee selection, and 3D bounding-box selec
 status: open
 priority: medium
 kind: feature
-labels: effort:l
+labels: effort:l, area:splats
 created: 2026-08-27T03:59:49Z
-updated: 2026-12-16T18:34:05Z
+updated: 2026-12-16T18:35:40Z
 +++
 
 Add typed custom attribute storage and mutation for individual splats. Preserve attributes through edits and compatible file formats, and report when a destination format cannot encode them.
@@ -3243,9 +3243,9 @@ Provide a clear public initializer for constructing a splat cloud from applicati
 status: open
 priority: medium
 kind: feature
-labels: effort:l
+labels: effort:l, area:io
 created: 2026-08-27T04:03:21Z
-updated: 2026-12-16T18:34:05Z
+updated: 2026-12-16T18:35:40Z
 +++
 
 Add SGS file-format support, including format detection, decoding into the library’s splat representation, and encoding when SGS supports writing.
@@ -3506,12 +3506,14 @@ This clarifies the earlier report that Generate seemed to require multiple taps.
 status: new
 priority: medium
 kind: bug
-labels: ipad, effort:xs, needs-info, area:ui
+labels: ipad, effort:xs, area:ui
 created: 2026-09-14T17:00:15Z
-updated: 2026-10-23T14:20:45Z
+updated: 2026-12-16T18:35:40Z
 +++
 
 Reported on iPad: the FPS meter visibly flashes while showing 60 FPS. Expected: the meter remains visually stable while the frame rate is steady. Device model and iPadOS version were not specified.
+
+- `2026-12-16T18:35:40Z`: Question 1: Which iPad model and iPadOS version show the flashing, and does it happen with ProMotion (120 Hz) displays only? Recommended: Test on a ProMotion iPad first
 
 ---
 
@@ -4367,11 +4369,12 @@ Wanted: a selectable sort metric (view-plane depth vs radial distance) for the t
 ## 204: Stochastic renderer output is noisy; no MetalFX denoising
 
 +++
-status: new
+status: open
 priority: low
 kind: enhancement
-labels: area:rendering, area:metal4
+labels: area:rendering, area:metal4, effort:m, area:stochastic
 created: 2026-12-16T18:11:17Z
+updated: 2026-12-16T18:35:40Z
 +++
 
 The stochastic splat renderer (Sources/MetalSprocketsGaussianSplats/Stochastic/) produces noisy frames at low sample counts.
