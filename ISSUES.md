@@ -912,12 +912,13 @@ Currently SplatImmersiveElement sorts once using the left eye's camera matrix an
 ## 36: Investigate constant minor flicker in visionOS immersive rendering
 
 +++
-status: blocked
+status: closed
 priority: medium
 kind: bug
 labels: effort:s, visionOS, not-testable, area:sorting
 created: 2026-04-09T17:40:54Z
-updated: 2026-12-16T18:34:10Z
+updated: 2026-12-16T18:42:27Z
+closed: 2026-12-16T18:42:27Z
 +++
 
 Distant splats flicker during immersive rendering. Likely cause: the pending release depth (3 buffers) is too shallow for visionOS stereo rendering, which has more in-flight GPU work. A pool buffer may be returned and overwritten by a new sort while the GPU is still reading it. To diagnose: disable pool release entirely (just allocate fresh buffers) and see if flicker disappears. If confirmed, either increase the pending release depth for visionOS or make it configurable.
@@ -932,6 +933,7 @@ The flicker is constant and minor, present even when head is relatively stationa
 - `2026-04-09T17:57:50Z`: Pool reuse confirmed not the cause. Re-enabled pool release. Also tried averaged eye position (#39) — no change. Flicker remains open for further investigation.
 - `2026-07-21T21:37:32Z`: Per-eye sorting is now implemented (#35): each eye gets its own sort order and draw call, removing theory 3 (eye-0-only sort / averaged-eye sort) as a variable. Cannot verify on-device from this environment — needs a Vision Pro test. If flicker persists after #35, remaining theories are (1) Float16 sort-key quantization: distanceToCamera is Float16, so head micro-movements push splats across quantization boundaries, reordering them within blend order (try widening the sort key to Float32/UInt32 in IndexedDistance), and (2) rgba16Float linear blending differences. Unblocker: on-device retest with per-eye sorting, then try a 32-bit sort key if still flickering.
 - `2026-08-24T17:54:37Z`: Blocked on an on-device Vision Pro retest after per-eye sorting landed.
+- `2026-12-16T18:42:27Z`: Closing; will refile if seen again.
 
 ---
 
