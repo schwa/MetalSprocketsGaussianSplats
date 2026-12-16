@@ -4452,12 +4452,13 @@ Wanted: a selectable sort metric (view-plane depth vs radial distance) for the t
 ## 204: Stochastic renderer output is noisy; no MetalFX denoising
 
 +++
-status: open
+status: closed
 priority: low
 kind: enhancement
 labels: area:rendering, area:metal4, effort:m, area:stochastic
 created: 2026-12-16T18:11:17Z
-updated: 2026-12-16T18:35:40Z
+updated: 2026-12-16T19:46:58Z
+closed: 2026-12-16T19:46:58Z
 +++
 
 The stochastic splat renderer (Sources/MetalSprocketsGaussianSplats/Stochastic/) produces noisy frames at low sample counts.
@@ -4467,6 +4468,8 @@ Metal 4 / MetalFX (WWDC25) adds an ML-based temporal denoised upscaler, `MTLFXTe
 Open questions:
 - Which of the required auxiliary inputs (normals, albedo, roughness, motion vectors) the stochastic renderer can produce for splats.
 - Platform/GPU availability of the denoised scaler.
+
+- `2026-12-16T19:46:58Z`: Not a good fit. MTLFXTemporalDenoisedScaler needs noise-free auxiliary inputs (world-space normals, diffuse albedo, roughness, specular albedo) besides color/depth/motion (WWDC25 211). The stochastic renderer's noise is coverage noise from stochastic transparency, so depth, normals, and albedo are as noisy as color; splats also have no true normals. Roughness/specular would be invented constants. The denoiser targets ray-traced lighting noise with clean G-buffers. Unavailable on visionOS. The plain MetalFX temporal upscaler (color, depth, motion) may suit this noise better; untested.
 
 ---
 
