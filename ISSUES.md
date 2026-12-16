@@ -1249,15 +1249,18 @@ FrameTimingView is available for windowed SplatView via .onFrameTimingChange but
 ## 54: Support gestures in visionOS immersive mode
 
 +++
-status: open
+status: closed
 priority: medium
 kind: feature
 labels: effort:m, visionOS, not-testable, area:demo
 created: 2026-04-09T21:57:38Z
-updated: 2026-12-16T18:34:05Z
+updated: 2026-12-16T18:38:17Z
+closed: 2026-12-16T18:38:17Z
 +++
 
 The immersive splat currently has no gesture interaction — the splat is static in space. Add gesture support for manipulating the splat in immersive mode.
+
+- `2026-12-16T18:38:17Z`: Pruned in backlog review.
 
 ---
 
@@ -1414,12 +1417,13 @@ Performance: the one-thread-per-tile serial radix remains the known bottleneck. 
 ## 62: Unified splat pipeline: shared cull + global sort front-end feeding tile-based rendering
 
 +++
-status: open
+status: closed
 priority: low
 kind: feature
 labels: effort:xl, area:tile-based
 created: 2026-07-20T19:01:34Z
-updated: 2026-12-16T18:34:05Z
+updated: 2026-12-16T18:38:17Z
+closed: 2026-12-16T18:38:17Z
 +++
 
 The GPU-sorted pipeline (SplatGPUSort) and the tile-based renderer are converging on the same front-end tools: frustum cull, depth keys, radix sort. They differ only in back-end — sorted instanced quads with hardware blending (Spark/GPU) vs per-pixel front-to-back imageblock accumulation with early termination (tile).
@@ -1432,6 +1436,7 @@ Related: #58 (tile perf), #59 (tile blending), #61 (global tile|depth sort repla
 
 - `2026-07-20T19:45:10Z`: RFC 0002 (RFCs/0002-tilealt-cull-globalsort-bin-render.md) proposes TileAlt: cull -> global depth sort -> ordered (atomics-free) bin -> stable tileID partition -> tile render, as a sibling of the existing tile renderer. Depends on MetalSprockets#351 (indirect compute dispatch).
 - `2026-07-22T00:10:49Z`: RFC 0002 updated: the indirect-dispatch blocker is gone (ComputeDispatch(indirectBuffer:) available and in use since #90).
+- `2026-12-16T18:38:17Z`: Pruned in backlog review.
 
 ---
 
@@ -2196,17 +2201,19 @@ RFC 0005 proposal 3: when over budget, grow point size for small-footprint Gauss
 ## 107: PointSplat: temporal point reuse, reservoir-style (RFC 0005 §4)
 
 +++
-status: open
+status: closed
 priority: low
 kind: enhancement
 labels: performance, effort:m, impact:high, area:pointsplat
 created: 2026-07-22T00:10:45Z
-updated: 2026-12-16T18:34:05Z
+updated: 2026-12-16T18:38:17Z
+closed: 2026-12-16T18:38:17Z
 +++
 
 RFC 0005 proposal 4: reuse surviving points across frames reservoir-style instead of resampling every frame, reducing noise and work during interactive motion. Depends on the reprojection transform (already available from #73's temporal reprojection). Part of RFCs/0005.
 
 - `2026-07-22T02:47:38Z`: Shipped and reverted: seeding from the resolve texture chains history recursively (the resolve already contains prior seeds), so surfaces from several frames back persist during rotation - visible flashback artifacts. Seeding is now disabled (reuseFactor = 0); the kernel remains. Fix requires a non-chained seed source: either seed from a separate fresh-points-only resolve, or add seed age tracking / depth validation so stale seeds die after one frame.
+- `2026-12-16T18:38:17Z`: Pruned in backlog review.
 
 ---
 
@@ -2229,53 +2236,60 @@ RFC 0005 proposal 5: for Gaussians with sub-pixel footprints, splat a single exa
 ## 109: PointSplat: full stratified sampling re-derivation (RFC 0005 §1, full)
 
 +++
-status: blocked
+status: closed
 priority: low
 kind: enhancement
 labels: performance, effort:l, impact:high, area:pointsplat
 depends: 104
 created: 2026-07-22T00:10:45Z
-updated: 2026-12-16T18:34:10Z
+updated: 2026-12-16T18:38:17Z
+closed: 2026-12-16T18:38:17Z
 +++
 
 RFC 0005 proposal 1, full version: re-derive the collision correction with the Poisson model replaced by a binomial-of-strata model for K stratified per-thread samples; tabulate if no closed form. Expected ~40% fewer points for high-opacity Gaussians at equal quality. Depends on #104 landing first as the cheap baseline. Part of RFCs/0005.
 
 - `2026-07-22T02:45:14Z`: Landed the prerequisite #104 (angle stratification). Punting the full re-derivation: replacing the Poisson collision model with a binomial-of-strata correction is open math per the RFC (may need tabulation), and a subtly wrong density would pass the PSNR test while biasing renders. Unblocker: a worked derivation (or a decision to tabulate numerically against Monte Carlo ground truth, with an agreed validation protocol beyond the existing convergence test).
 - `2026-08-24T17:54:37Z`: Blocked on a worked binomial-of-strata derivation or an agreed Monte Carlo validation protocol.
+- `2026-12-16T18:38:17Z`: Pruned in backlog review.
 
 ---
 
 ## 110: PointSplat: convergence-weighted accumulation (RFC 0005 §2b)
 
 +++
-status: blocked
+status: closed
 priority: low
 kind: enhancement
 labels: effort:m, impact:medium, area:pointsplat
 depends: 112
 created: 2026-07-22T00:10:45Z
-updated: 2026-12-16T18:34:10Z
+updated: 2026-12-16T18:38:17Z
+closed: 2026-12-16T18:38:17Z
 +++
 
 RFC 0005 proposal 2b: track per-region variance and weight the temporal accumulation (or budget) toward unconverged regions. Part of RFCs/0005.
 
 - `2026-07-22T02:54:55Z`: Deferring: convergence weighting adds another temporal feedback loop (per-region variance of the accumulation buffer feeding the budget) while #112 (flashback artifacts during rotation) implicates the existing temporal machinery. Unblocker: resolve #112 first so a new history-dependent weighting isn't layered on an unresolved temporal artifact.
 - `2026-08-24T17:54:37Z`: Blocked by #112; adding another temporal feedback loop before resolving stale-frame artifacts would confound diagnosis.
+- `2026-12-16T18:38:17Z`: Pruned in backlog review.
 
 ---
 
 ## 111: PointSplat: tighter depth/color packing (RFC 0005 §7)
 
 +++
-status: open
+status: closed
 priority: low
 kind: enhancement
 labels: effort:s, impact:low, area:pointsplat, area:memory
 created: 2026-07-22T00:10:45Z
-updated: 2026-12-16T18:34:05Z
+updated: 2026-12-16T18:38:17Z
+closed: 2026-12-16T18:38:17Z
 +++
 
 RFC 0005 proposal 7: revisit the 64-bit framebuffer packing - the paper's 28-bit fixed-point view-space depth and 3x12-bit sRGB color over [0,16) leave headroom; small quality/precision polish. Part of RFCs/0005.
+
+- `2026-12-16T18:38:17Z`: Pruned in backlog review.
 
 ---
 
@@ -2677,12 +2691,13 @@ See SPZReader.parseV4 and the SplatLoaderBenchmark numbers.
 ## 130: SPZ v4 decode slower than v3: libzstd vs hardware zlib
 
 +++
-status: open
+status: closed
 priority: low
 kind: enhancement
 labels: performance, effort:m, area:io, area:spz
 created: 2026-08-18T22:38:12Z
-updated: 2026-12-16T18:34:05Z
+updated: 2026-12-16T18:38:17Z
+closed: 2026-12-16T18:38:17Z
 +++
 
 After parallelizing the v4 ZSTD streams (#129), SPZ v4 load is still much slower than v3 at 1M splats (~82ms vs ~18ms). The gap is NOT serialization (streams now decompress concurrently) — it is decompressor throughput:
@@ -2699,6 +2714,8 @@ Options to evaluate:
 - Accept that v4's value is smaller files + tens-of-millions-of-points support, not fastest decode.
 
 Do not over-optimize against the synthetic fixture; gather a real-world SPZ v4 corpus first.
+
+- `2026-12-16T18:38:17Z`: Pruned in backlog review.
 
 ---
 
@@ -2821,17 +2838,20 @@ Medium. See ~/Desktop/RFC-port-gpu-sort-render-optimizations.md. Source: ~/Share
 ## 137: GPU sort A7: dense packed_half3 position stream for cullMark
 
 +++
-status: open
+status: closed
 priority: low
 kind: enhancement
 labels: performance, effort:m, area:sorting, area:gpu, area:memory
 created: 2026-08-18T23:17:38Z
-updated: 2026-12-16T18:34:05Z
+updated: 2026-12-16T18:38:17Z
+closed: 2026-12-16T18:38:17Z
 +++
 
 cullMark reads position from a dense packed_half3 buffer (6 bytes/splat) built once at load, instead of the 32-byte SparkSplat record. This pass touches every splat so fetch traffic dominates. Add a packed_half3 positions buffer on GPUSplatCloud (built at load), a positions arg + usePositions flag on cullMark, and populate it in the loader/builder.
 
 Half positions are for culling/distance only; the render path stays full-precision, so visual output is unaffected. Extra 6 bytes/splat GPU memory. Medium. See ~/Desktop/RFC-port-gpu-sort-render-optimizations.md. Source: ~/Shared/Work/Projects/gaussiansplats-ios (sibling project; our SplatGPUSort.metal is its pre-optimization ancestor). All source commits claim bit-identical output, so no golden-image churn expected (except where the stereo path is touched).
+
+- `2026-12-16T18:38:17Z`: Pruned in backlog review.
 
 ---
 
@@ -2926,17 +2946,19 @@ Source: ~/Shared/Work/Projects/gaussiansplats-ios (SplatRenderTuning in Sources/
 ## 141: CLI renderer lacks equirectangular projection
 
 +++
-status: open
+status: closed
 priority: low
 kind: enhancement
 labels: effort:l, area:rendering, area:cli
 created: 2026-08-24T17:30:49Z
-updated: 2026-12-16T18:34:05Z
+updated: 2026-12-16T18:38:17Z
+closed: 2026-12-16T18:38:17Z
 +++
 
 The offline renderer only supports perspective projection. It cannot render a 360°×180° equirectangular panorama from a camera position.
 
 - `2026-08-24T17:54:37Z`: Resized to effort:l: equirectangular projection is nonlinear and requires render/shader, culling, seam-handling, and golden-image work rather than only a CLI option.
+- `2026-12-16T18:38:17Z`: Pruned in backlog review.
 
 ---
 
@@ -2961,30 +2983,36 @@ The offline renderer accepts camera position and look-at target, but has no dire
 ## 143: CLI renderer lacks depth-of-field controls
 
 +++
-status: open
+status: closed
 priority: low
 kind: enhancement
 labels: effort:l, area:rendering, area:cli
 created: 2026-08-24T17:30:49Z
-updated: 2026-12-16T18:34:05Z
+updated: 2026-12-16T18:38:17Z
+closed: 2026-12-16T18:38:17Z
 +++
 
 The offline renderer cannot simulate depth of field. It has no aperture, focus-distance, or sensor-size controls, so every rendered depth remains equally sharp.
+
+- `2026-12-16T18:38:17Z`: Pruned in backlog review.
 
 ---
 
 ## 144: CLI renderer lacks camera motion blur
 
 +++
-status: open
+status: closed
 priority: low
 kind: enhancement
 labels: effort:l, area:rendering, area:cli
 created: 2026-08-24T17:30:50Z
-updated: 2026-12-16T18:34:05Z
+updated: 2026-12-16T18:38:17Z
+closed: 2026-12-16T18:38:17Z
 +++
 
 The offline renderer cannot accumulate samples along a camera movement. It has no end camera position, target, or up vector, shutter fraction, or motion-sample count.
+
+- `2026-12-16T18:38:17Z`: Pruned in backlog review.
 
 ---
 
@@ -3010,12 +3038,13 @@ Expected: Spark debug visualizations are available with GPU-sorted rendering, wi
 ## 146: Support loading LCC splat datasets
 
 +++
-status: open
+status: closed
 priority: medium
 kind: feature
 labels: effort:l, area:splats
 created: 2026-08-24T21:15:41Z
-updated: 2026-12-16T18:34:05Z
+updated: 2026-12-16T18:38:17Z
+closed: 2026-12-16T18:38:17Z
 +++
 
 Lixel CyberColor (LCC) datasets are not currently supported by `SplatLoader`. An LCC dataset uses a `.lcc` JSON metadata file with companion `index.bin` and `data.bin` files, plus optional spherical-harmonic and environment data.
@@ -3031,18 +3060,20 @@ References:
 - Related LCC2 issue: #87
 
 - `2026-08-27T03:14:52Z`: Related: #87 covers the distinct LCC2 container format.
+- `2026-12-16T18:38:17Z`: Pruned in backlog review.
 
 ---
 
 ## 147: Color splats by classification ID in the debug renderer
 
 +++
-status: open
+status: closed
 priority: medium
 kind: enhancement
 labels: effort:m, area:rendering
 created: 2026-08-25T01:58:54Z
-updated: 2026-12-16T18:35:40Z
+updated: 2026-12-16T18:38:17Z
+closed: 2026-12-16T18:38:17Z
 +++
 
 The debug renderer can color splats by properties such as size, depth, opacity, and cloud index, but it cannot consume a per-splat classification ID and assign a categorical color.
@@ -3050,6 +3081,7 @@ The debug renderer can color splats by properties such as size, depth, opacity, 
 This prevents visual inspection of externally generated classifications, including k-means cluster assignments. Classification IDs must remain associated with the correct splats when clouds use Morton ordering or sorted render indices.
 
 - `2026-10-23T21:16:42Z`: Read the debug pipeline and GPUSplatCloud. Punting: needs API decisions the code can't settle. (1) Where the per-splat IDs live: a side buffer per cloud, or a splat attribute — this overlaps the deferred #156 (custom per-splat attributes). (2) Morton ordering: GPUSplatCloud's Morton init discards the permutation, so caller-supplied IDs in source order can't be matched; we'd need to keep the permutation (or reorder IDs with the splats at load). (3) Palette: fixed hash colors vs caller-supplied table, and the ID cap. Unblocker: should IDs be a per-cloud side buffer reordered with the splats at load (my suggestion), or wait for #156?
+- `2026-12-16T18:38:17Z`: Pruned in backlog review.
 
 ---
 
@@ -3096,12 +3128,13 @@ Debug rendering should be available as a separate Swift Package Manager product 
 ## 150: Big-endian binary PLY files bypass GPU decoding
 
 +++
-status: open
+status: closed
 priority: low
 kind: enhancement
 labels: effort:s, area:io
 created: 2026-08-25T17:59:31Z
-updated: 2026-12-16T18:35:40Z
+updated: 2026-12-16T18:38:17Z
+closed: 2026-12-16T18:38:17Z
 +++
 
 Binary little-endian PLY files use the GPU decoder, but binary big-endian files fall back to CPU decoding. This makes loading large big-endian PLY files substantially slower than equivalent little-endian files.
@@ -3109,6 +3142,8 @@ Binary little-endian PLY files use the GPU decoder, but binary big-endian files 
 Expected: Binary PLY files can use the accelerated loading path regardless of byte order.
 
 Actual: Only binary little-endian PLY files use GPU decoding.
+
+- `2026-12-16T18:38:17Z`: Pruned in backlog review.
 
 ---
 
@@ -3147,77 +3182,92 @@ cSettings: [
 ## 152: SOG loading copies stored ZIP entries into Data
 
 +++
-status: open
+status: closed
 priority: low
 kind: enhancement
 labels: effort:s, area:io, area:sog
 created: 2026-08-27T03:01:37Z
-updated: 2026-12-16T18:35:40Z
+updated: 2026-12-16T18:38:17Z
+closed: 2026-12-16T18:38:17Z
 +++
 
 SOGReaderGPU loads every archive entry through ZipArchive.data(for:), allocating and copying each complete entry into Data before image decoding and Metal upload. SOG bundles use stored ZIP entries, and SwiftZipReader exposes span-based access for those entries.
 
 Expected: stored SOG payloads can flow from the memory-mapped archive into decoding and upload without an intermediate full-entry Data copy. Preserve checksum validation and existing extraction error behavior.
 
+- `2026-12-16T18:38:17Z`: Pruned in backlog review.
+
 ---
 
 ## 153: Add unified writers for every readable splat format
 
 +++
-status: open
+status: closed
 priority: medium
 kind: feature
 labels: effort:xl, area:io
 created: 2026-08-27T03:59:48Z
-updated: 2026-12-16T18:35:40Z
+updated: 2026-12-16T18:38:17Z
+closed: 2026-12-16T18:38:17Z
 +++
 
 Provide a shared writer API for every splat format the library can read, including PLY, SPZ, and SOG. Writers must support Data and file URL output, preserve spherical harmonics where the destination format permits it, and report lossy or unsupported conversions.
+
+- `2026-12-16T18:38:17Z`: Pruned in backlog review.
 
 ---
 
 ## 154: Add editable splat cloud storage
 
 +++
-status: open
+status: closed
 priority: medium
 kind: feature
 labels: effort:xl, area:splats
 created: 2026-08-27T03:59:49Z
-updated: 2026-12-16T18:35:40Z
+updated: 2026-12-16T18:38:17Z
+closed: 2026-12-16T18:38:17Z
 +++
 
 Provide an editable splat-cloud representation that supports inserting, updating, and deleting splats while preserving stable identities. It must support rebuilding or updating the GPU buffers after edits and recovering editable data from loaded clouds.
+
+- `2026-12-16T18:38:17Z`: Pruned in backlog review.
 
 ---
 
 ## 155: Add GPU-assisted splat picking and region selection
 
 +++
-status: open
+status: closed
 priority: medium
 kind: feature
 labels: effort:xl, area:rendering
 created: 2026-08-27T03:59:49Z
-updated: 2026-12-16T18:35:40Z
+updated: 2026-12-16T18:38:17Z
+closed: 2026-12-16T18:38:17Z
 +++
 
 Support point picking, screen-space marquee selection, and 3D bounding-box selection. Selection results must use stable splat identities rather than transient sorted or render-buffer indices.
+
+- `2026-12-16T18:38:17Z`: Pruned in backlog review.
 
 ---
 
 ## 156: Support custom per-splat attributes
 
 +++
-status: open
+status: closed
 priority: medium
 kind: feature
 labels: effort:l, area:splats
 created: 2026-08-27T03:59:49Z
-updated: 2026-12-16T18:35:40Z
+updated: 2026-12-16T18:38:17Z
+closed: 2026-12-16T18:38:17Z
 +++
 
 Add typed custom attribute storage and mutation for individual splats. Preserve attributes through edits and compatible file formats, and report when a destination format cannot encode them.
+
+- `2026-12-16T18:38:17Z`: Pruned in backlog review.
 
 ---
 
@@ -3240,15 +3290,18 @@ Provide a clear public initializer for constructing a splat cloud from applicati
 ## 158: Support the SGS file format
 
 +++
-status: open
+status: closed
 priority: medium
 kind: feature
 labels: effort:l, area:io
 created: 2026-08-27T04:03:21Z
-updated: 2026-12-16T18:35:40Z
+updated: 2026-12-16T18:38:17Z
+closed: 2026-12-16T18:38:17Z
 +++
 
 Add SGS file-format support, including format detection, decoding into the library’s splat representation, and encoding when SGS supports writing.
+
+- `2026-12-16T18:38:17Z`: Pruned in backlog review.
 
 ---
 
@@ -3431,12 +3484,13 @@ Location: Tests/MetalSprocketsGaussianSplatsTests/PointSplatComputePassTests.swi
 ## 166: Refactor Metal shaders into reusable helper functions
 
 +++
-status: open
+status: closed
 priority: low
 kind: task
 labels: code-style, refactor, effort:l, area:rendering, area:shaders
 created: 2026-09-14T16:43:24Z
-updated: 2026-12-16T18:34:05Z
+updated: 2026-12-16T18:38:17Z
+closed: 2026-12-16T18:38:17Z
 +++
 
 The Metal shader code duplicates logic that should live in shared, reusable helper functions. Shaders should be composed of small, named, reusable parts rather than inlining the same math in each entry point.
@@ -3452,6 +3506,8 @@ Desired outcome:
 - No behavior change; output must remain identical (golden-image and convergence tests still pass).
 
 This is primarily a readability/maintainability and reuse refactor, not a functional change.
+
+- `2026-12-16T18:38:17Z`: Pruned in backlog review.
 
 ---
 
@@ -3503,17 +3559,19 @@ This clarifies the earlier report that Generate seemed to require multiple taps.
 ## 169: FPS meter flashes at 60 FPS on iPad
 
 +++
-status: new
+status: closed
 priority: medium
 kind: bug
 labels: ipad, effort:xs, area:ui
 created: 2026-09-14T17:00:15Z
-updated: 2026-12-16T18:35:40Z
+updated: 2026-12-16T18:38:17Z
+closed: 2026-12-16T18:38:17Z
 +++
 
 Reported on iPad: the FPS meter visibly flashes while showing 60 FPS. Expected: the meter remains visually stable while the frame rate is steady. Device model and iPadOS version were not specified.
 
 - `2026-12-16T18:35:40Z`: Question 1: Which iPad model and iPadOS version show the flashing, and does it happen with ProMotion (120 Hz) displays only? Recommended: Test on a ProMotion iPad first
+- `2026-12-16T18:38:17Z`: Pruned in backlog review.
 
 ---
 
@@ -3765,12 +3823,13 @@ Done when each path has its barriers or is marked as not needing them, and a GPU
 ## 180: Xcode 'Unused Resource' insight on GPU sort scratch buffers
 
 +++
-status: open
+status: closed
 priority: low
 kind: task
 labels: effort:xs, area:sorting, area:metal4, area:memory
 created: 2026-10-02T20:35:57Z
-updated: 2026-12-16T18:34:05Z
+updated: 2026-12-16T18:38:17Z
+closed: 2026-12-16T18:38:17Z
 +++
 
 Xcode's GPU capture Insights (Bandwidth) report "Unused Buffer x 8" (about 643 KiB) on the "GPU Splat Sort" encoder. The flagged buffers are the current slot's scratch buffers: `recordsA`, `recordsB`, `hist`, `offset`, `total`, `digitBase`, `blockCounts` and `blockBase`. This was already reported before the Metal 4 port.
@@ -3799,6 +3858,8 @@ Metal has no flag that marks a buffer as temporary (memoryless storage is for te
 3. Set the scratch buffers purgeable (volatile) between uses. This is probably not worth it for data that is rebuilt every frame.
 
 Separate memory saving, not related to the insight: only `output` and `drawArgs` need one copy per frame in flight. The other scratch buffers could be one shared set if the sort pass starts with `QueueBarrier(after: .dispatch, before: .dispatch)`. That is 3x less scratch memory; `recordsA` and `recordsB` are 8 bytes per splat each.
+
+- `2026-12-16T18:38:17Z`: Pruned in backlog review.
 
 ---
 
@@ -3893,13 +3954,14 @@ The feature must work with the existing GPU sort and culling, and with MetalFX u
 ## 185: No way to show a second splat cloud group through a screen-space region
 
 +++
-status: open
+status: closed
 priority: low
 kind: feature
 labels: area:multisplat-walkthrough, effort:m, area:rendering, area:multicloud
 depends: 184
 created: 2026-10-23T14:11:13Z
-updated: 2026-12-16T18:34:05Z
+updated: 2026-12-16T18:38:17Z
+closed: 2026-12-16T18:38:17Z
 +++
 
 Some apps need a 'portal' effect. Inside some region of the screen, the user sees a different splat scene from the one around it, and both scenes are viewed with the same camera. The region can be a shape that moves or animates.
@@ -3909,6 +3971,7 @@ Missing: a way to render two groups of clouds and choose, per pixel, which group
 This is related to #184. A cross-fade uses one global blend value; this needs a blend value for each pixel.
 
 - `2026-10-23T14:16:16Z`: Plan: this is built first in Radiance (Radiance#75), using the same offscreen A/B targets as #184 with a per-pixel mask. Once it is proven, it may move into this library.
+- `2026-12-16T18:38:17Z`: Pruned in backlog review.
 
 ---
 
@@ -4421,12 +4484,13 @@ SH degree 4 is used, or at least degree 0-3 coefficients are read correctly.
 ## 206: SOG v3 opacity above 1 (wide-kernel splats) is clamped to a plain Gaussian
 
 +++
-status: open
+status: closed
 priority: low
 kind: enhancement
 labels: effort:l, area:sog, area:rendering
 created: 2026-12-16T18:15:05Z
-updated: 2026-12-16T18:34:05Z
+updated: 2026-12-16T18:38:17Z
+closed: 2026-12-16T18:38:17Z
 +++
 
 Gaussian-Splat-Lite SOG v3 stores opacity as mass = (alpha/204)^2, range 0..1.5625. Mass <= 1 is ordinary opacity. Mass > 1 (alpha bytes 205-255) selects a wide kernel: Lite renders `1 - (1 - g)^power`, with `power` solved so the kernel mass matches. The result is an opaque flat core with a sharper edge.
@@ -4439,6 +4503,8 @@ MSGS clamps mass to 1 (`SOGDecodeShader.metal`, v3 alpha path) and renders a nor
 - Unverified whether other renderers (e.g. Spark 2) have a matching extension; this may be Lite-specific.
 - Support touches every renderer, not only the decoder: `SparkSplat.color` stores alpha as a uchar (no room for > 1), and each renderer needs the per-splat kernel power plus Lite's support-radius and edge-fade handling (`src/rendering/webgl/shaders/splatVertex.glsl`, `splatFragment.glsl` in github.com/WilliamLiu-1997/Gaussian-Splat-Lite).
 - The current clamp is documented in a code comment as intentional, so this is a missing feature, not a regression.
+
+- `2026-12-16T18:38:17Z`: Pruned in backlog review.
 
 ---
 
