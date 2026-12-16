@@ -915,9 +915,9 @@ Currently SplatImmersiveElement sorts once using the left eye's camera matrix an
 status: blocked
 priority: medium
 kind: bug
-labels: effort:s, visionOS, not-testable, deferred, area:sorting
+labels: effort:s, visionOS, not-testable, area:sorting
 created: 2026-04-09T17:40:54Z
-updated: 2026-10-23T14:31:31Z
+updated: 2026-12-16T18:34:10Z
 +++
 
 Distant splats flicker during immersive rendering. Likely cause: the pending release depth (3 buffers) is too shallow for visionOS stereo rendering, which has more in-flight GPU work. A pool buffer may be returned and overwritten by a new sort while the GPU is still reading it. To diagnose: disable pool release entirely (just allocate fresh buffers) and see if flicker disappears. If confirmed, either increase the pending release depth for visionOS or make it configurable.
@@ -2232,10 +2232,10 @@ RFC 0005 proposal 5: for Gaussians with sub-pixel footprints, splat a single exa
 status: blocked
 priority: low
 kind: enhancement
-labels: performance, effort:l, impact:high, deferred, area:pointsplat
+labels: performance, effort:l, impact:high, area:pointsplat
 depends: 104
 created: 2026-07-22T00:10:45Z
-updated: 2026-10-23T14:31:31Z
+updated: 2026-12-16T18:34:10Z
 +++
 
 RFC 0005 proposal 1, full version: re-derive the collision correction with the Poisson model replaced by a binomial-of-strata model for K stratified per-thread samples; tabulate if no closed form. Expected ~40% fewer points for high-opacity Gaussians at equal quality. Depends on #104 landing first as the cheap baseline. Part of RFCs/0005.
@@ -2251,10 +2251,10 @@ RFC 0005 proposal 1, full version: re-derive the collision correction with the P
 status: blocked
 priority: low
 kind: enhancement
-labels: effort:m, impact:medium, deferred, area:pointsplat
+labels: effort:m, impact:medium, area:pointsplat
 depends: 112
 created: 2026-07-22T00:10:45Z
-updated: 2026-10-23T14:31:31Z
+updated: 2026-12-16T18:34:10Z
 +++
 
 RFC 0005 proposal 2b: track per-region variance and weight the temporal accumulation (or budget) toward unconverged regions. Part of RFCs/0005.
