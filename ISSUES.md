@@ -4050,20 +4050,24 @@ Expected: a GPU-sorted render path and view that take several clouds and depth-s
 
 ---
 
-## 189: Packed PointSplat path renders without spherical harmonics
+## 189: PointSplat has two diverging front ends (live pipeline vs offscreen compute pass)
 
 +++
 status: open
 priority: low
-kind: enhancement
-labels: effort:m, area:pointsplat
+kind: task
+labels: effort:m, area:pointsplat, refactor
 created: 2026-10-23T21:42:11Z
-updated: 2026-12-16T18:34:05Z
+updated: 2026-12-16T19:11:33Z
 +++
 
-The offline PointSplatComputePass (used by the CLI point renderer and the packed 18-byte splat path) always sets shDegree 0, so SH clouds render with base color only there. Packed splats (GPSPackedSplat) also have no shIndex field, so they cannot reference an SH palette row.
+PointSplatRenderPipeline (live, SplatView) and PointSplatComputePass (offscreen: CLI, bench, OffscreenSplatRenderer, tests) both wrap PointSplatResources.frameElements, but set it up separately. Features land in one front end and not the other.
 
-Found while closing #163. The interactive PointSplatRenderPipeline does evaluate SH.
+Known divergences:
+- PointSplatComputePass always sets shDegree 0, so SH clouds render with base color only offscreen. The live pipeline evaluates SH.
+- Only PointSplatComputePass accepts PackedSplatCloud. GPSPackedSplat has no shIndex, so packed splats cannot reference an SH palette row.
+
+Found while closing #163.
 
 ---
 
