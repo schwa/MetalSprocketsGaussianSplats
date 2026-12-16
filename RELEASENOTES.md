@@ -1,6 +1,39 @@
 # Release Notes
 
-## Unreleased
+## 0.3.2
+
+### Breaking
+
+- Requires MetalSprockets 0.3.10 (was 0.2.9).
+- `SplatView` renders on demand. It draws when SwiftUI updates it (camera, model, renderer,
+  size), not on every display refresh. Changes that do not go through SwiftUI do not redraw.
+  The Point renderer still draws every frame, because it accumulates over frames.
+
+### Features
+
+- `GPUSortedSplatRenderPipeline(splatClouds:...)` and `SplatView(splatClouds:...)` render
+  several clouds, depth-sorted together. In `SplatView`, only the Spark GPU renderer draws all
+  clouds; the others draw the first cloud and show a note.
+- `SplatRenderer.isSupported(on:)` tells if a renderer can run on a device.
+
+### Fixes
+
+- `SplatView` no longer crashes when the Point renderer is selected on a GPU without Apple9 or
+  Mac2. It shows a message instead.
+- The offscreen Point renderer (CLI, bench, `OffscreenSplatRenderer`) evaluates spherical
+  harmonics. Before, it rendered base color only.
+
+## 0.3.1
+
+### Fixes
+
+- SOG v3 rotations are read from `quats.webp`, the layout that splat-transform 3.13+ and
+  Gaussian-Splat-Lite 1.9+ write. Files without `quats.webp` (the pre-release layout) still
+  decode.
+- PLY files with degree 4 spherical harmonics read the degree 0 to 3 coefficients correctly.
+  Before, green and blue came from the red block. Degree 4 still renders as degree 3.
+
+## 0.3.0
 
 ### Breaking
 
