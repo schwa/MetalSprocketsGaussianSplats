@@ -3936,12 +3936,13 @@ Also fix "the two renderers" wording and check the licenses of the reference cod
 ## 184: No way to cross-fade between two splat cloud groups
 
 +++
-status: open
+status: closed
 priority: medium
 kind: feature
 labels: area:multisplat-walkthrough, effort:m, area:rendering, area:multicloud
 created: 2026-10-23T14:11:13Z
-updated: 2026-12-16T18:34:05Z
+updated: 2026-12-16T18:43:22Z
+closed: 2026-12-16T18:43:22Z
 +++
 
 The multi-cloud path draws every cloud into one pass, and each cloud blends over the earlier ones. There is no way to fade from one set of clouds to another without artifacts.
@@ -3953,6 +3954,7 @@ Missing: a way to render two groups of clouds (outgoing and incoming) and show a
 The feature must work with the existing GPU sort and culling, and with MetalFX upscaling when that exists (#124).
 
 - `2026-10-23T14:16:16Z`: Plan: this is built first in Radiance (Radiance#74), using the existing plumbing: per-cloud passes, a renderPassDescriptorModifier that sends each pass to an offscreen target, and a full-screen mix pass. Once it is proven and generic enough, it may move into this library.
+- `2026-12-16T18:43:22Z`: Not valid: cross-fade by rendering each group to a texture and blending the textures.
 
 ---
 
