@@ -4363,3 +4363,23 @@ TileSplatBinning.metal sets depth = viewCenter.z and TileSplatSort.metal sorts b
 Wanted: a selectable sort metric (view-plane depth vs radial distance) for the tile-based pipeline, consistent with the Spark renderer option and exposed via the CLI.
 
 ---
+
+## 204: Stochastic renderer output is noisy; no MetalFX denoising
+
++++
+status: new
+priority: low
+kind: enhancement
+labels: area:rendering, area:metal4
+created: 2026-12-16T18:11:17Z
++++
+
+The stochastic splat renderer (Sources/MetalSprocketsGaussianSplats/Stochastic/) produces noisy frames at low sample counts.
+
+Metal 4 / MetalFX (WWDC25) adds an ML-based temporal denoised upscaler, `MTLFXTemporalDenoisedScaler`. It takes noisy color plus depth, motion vectors, normals, albedo, and roughness, and outputs a denoised, upscaled frame. The stochastic renderer does not use it.
+
+Open questions:
+- Which of the required auxiliary inputs (normals, albedo, roughness, motion vectors) the stochastic renderer can produce for splats.
+- Platform/GPU availability of the denoised scaler.
+
+---
