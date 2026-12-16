@@ -3617,12 +3617,13 @@ The message indicates a Compositor Services frame was submitted (cp_frame_end_su
 ## 171: Point renderer crashes on unsupported GPUs instead of failing gracefully
 
 +++
-status: open
+status: closed
 priority: high
 kind: bug
 labels: effort:s, area:pointsplat, area:rendering
 created: 2026-09-14T18:53:22Z
-updated: 2026-12-16T18:34:05Z
+updated: 2026-12-16T18:50:16Z
+closed: 2026-12-16T18:50:16Z
 +++
 
 Selecting the Point renderer on a GPU without 64-bit atomics crashes the app.

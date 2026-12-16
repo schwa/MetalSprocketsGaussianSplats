@@ -377,7 +377,7 @@ final class PointSplatResources {
     }
 
     init(device: MTLDevice, drawableSize: SIMD2<Float>, splatCount: Int, supersampling: Int, pointsPerThread: Int, backgroundColor: SIMD3<Float> = .zero) throws {
-        guard device.supportsFamily(.apple9) || device.supportsFamily(.mac2) else {
+        guard SplatRenderer.pointSplat.isSupported(on: device) else {
             throw PointSplatError.unsupportedDevice
         }
         self.device = device

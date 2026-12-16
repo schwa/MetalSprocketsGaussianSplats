@@ -65,6 +65,7 @@ public struct SplatView: View {
     private let sortMetric: SplatSortMetric
     /// Reduced-size and upscaled targets; nil when MetalFX is off or unsupported.
     @State private var metalFXTargets: MetalFXUpscaleTargets?
+    private let device: MTLDevice
 
     /// Creates a `SplatView` that renders the given splat cloud.
     ///
@@ -95,6 +96,7 @@ public struct SplatView: View {
         self.metalFXScale = metalFXScale
         self.sortMetric = sortMetric
         let device = MTLCreateSystemDefaultDevice()!
+        self.device = device
         _sortResources = State(initialValue: try! GPUSortResources(device: device, capacity: splatCloud.count, precision: sortPrecision))
         let useMetalFX = metalFXScale > 1 && MetalFXUpscale.isSupported(device: device)
         _metalFXTargets = State(initialValue: useMetalFX ? try? MetalFXUpscaleTargets(device: device) : nil)
@@ -165,21 +167,24 @@ public struct SplatView: View {
                 case .reversedInfinite(let zNear):
                     zNear...1_000
                 }
-                try PointSplatRenderPipeline(
-                    splatCloud: splatCloud,
-                    projectionMatrix: projectionMatrix,
-                    modelMatrix: modelMatrix,
-                    cameraMatrix: cameraMatrix,
-                    drawableSize: size,
-                    frameIndex: UInt32(truncatingIfNeeded: context.frameUniforms.index),
-                    configuration: .init(
-                        depthRange: depthRange,
-                        supersampling: pointSplatSupersamplingSetting,
-                        pointsPerThread: pointSplatPointsPerThreadSetting,
-                        reprojection: pointSplatReprojection,
-                        statistics: pointSplatStatistics
+                // Throwing here would be fatal in RenderView (#171), so draw nothing.
+                if renderer.isSupported(on: device) {
+                    try PointSplatRenderPipeline(
+                        splatCloud: splatCloud,
+                        projectionMatrix: projectionMatrix,
+                        modelMatrix: modelMatrix,
+                        cameraMatrix: cameraMatrix,
+                        drawableSize: size,
+                        frameIndex: UInt32(truncatingIfNeeded: context.frameUniforms.index),
+                        configuration: .init(
+                            depthRange: depthRange,
+                            supersampling: pointSplatSupersamplingSetting,
+                            pointsPerThread: pointSplatPointsPerThreadSetting,
+                            reprojection: pointSplatReprojection,
+                            statistics: pointSplatStatistics
+                        )
                     )
-                )
+                }
             }
         }
         .overlay(alignment: .bottomLeading) {
@@ -192,7 +197,16 @@ public struct SplatView: View {
                     .padding()
             }
             if renderer == .pointSplat {
-                pointSplatStats
+                if renderer.isSupported(on: device) {
+                    pointSplatStats
+                } else {
+                    Text("The Point renderer needs an Apple9 or Mac2 GPU.")
+                        .font(.caption)
+                        .padding(8)
+                        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 8))
+                        .foregroundStyle(.white)
+                        .padding()
+                }
             }
             if renderer == .sparkGPU {
                 TimelineView(.periodic(from: .now, by: 0.25)) { _ in

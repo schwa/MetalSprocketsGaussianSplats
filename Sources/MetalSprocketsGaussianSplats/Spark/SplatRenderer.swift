@@ -1,4 +1,5 @@
 #if !arch(x86_64)
+import Metal
 import SwiftUI
 
 /// The rendering algorithm used by ``SplatView``.
@@ -20,6 +21,20 @@ public enum SplatRenderer: String, CaseIterable, Sendable {
     /// pixel-sized opaque points through 64-bit atomics with temporal
     /// accumulation. It needs the Apple9 or Mac2 GPU families.
     case pointSplat = "point"
+
+    // pointSplat needs 64-bit atomics (Apple9 or Mac2).
+    public func isSupported(on device: MTLDevice) -> Bool {
+        isSupported(supportsFamily: device.supportsFamily)
+    }
+
+    func isSupported(supportsFamily: (MTLGPUFamily) -> Bool) -> Bool {
+        switch self {
+        case .pointSplat:
+            supportsFamily(.apple9) || supportsFamily(.mac2)
+        case .sparkGPU, .tileBased, .stochastic:
+            true
+        }
+    }
 }
 
 // MARK: - Environment
