@@ -4387,10 +4387,12 @@ Open questions:
 ## 205: SH degree 4 splats are loaded as degree 3 with corrupted coefficients
 
 +++
-status: new
+status: open
 priority: medium
 kind: bug
+labels: effort:s, area:io
 created: 2026-12-16T18:13:20Z
+updated: 2026-12-16T18:19:41Z
 +++
 
 Files with 4 SH bands (24 f_rest coefficients per channel) are reported and rendered as SH degree 3.
@@ -4415,10 +4417,12 @@ SH degree 4 is used, or at least degree 0-3 coefficients are read correctly.
 ## 206: SOG v3 opacity above 1 (wide-kernel splats) is clamped to a plain Gaussian
 
 +++
-status: new
+status: open
 priority: low
 kind: enhancement
+labels: effort:l, area:sog, area:rendering, deferred
 created: 2026-12-16T18:15:05Z
+updated: 2026-12-16T18:19:41Z
 +++
 
 Gaussian-Splat-Lite SOG v3 stores opacity as mass = (alpha/204)^2, range 0..1.5625. Mass <= 1 is ordinary opacity. Mass > 1 (alpha bytes 205-255) selects a wide kernel: Lite renders `1 - (1 - g)^power`, with `power` solved so the kernel mass matches. The result is an opaque flat core with a sharper edge.
@@ -4437,10 +4441,12 @@ MSGS clamps mass to 1 (`SOGDecodeShader.metal`, v3 alpha path) and renders a nor
 ## 207: SOG v3 rotations decoded from the wrong textures (pre-release layout)
 
 +++
-status: new
+status: open
 priority: high
 kind: bug
+labels: effort:s, area:sog
 created: 2026-12-16T18:16:32Z
+updated: 2026-12-16T18:19:41Z
 +++
 
 MSGS reads SOG v3 rotations from the alpha channels of `means_l`, `means_u` and `scales` (`SOGReaderGPU.swift:78`, `SOGDecodeShader.metal` v3 branch). That was the layout in the original v3 proposal (playcanvas/splat-transform#362). Before release it changed: splat-transform PR #379 (merged 2026-11-12) moved the same 24-bit exp-map rotation into the RGB of `quats.webp`, with alpha fixed at 255. Current writers use the new layout: splat-transform 3.13.x and Gaussian-Splat-Lite >= 1.9.0 (CHANGELOG lists it as breaking).
