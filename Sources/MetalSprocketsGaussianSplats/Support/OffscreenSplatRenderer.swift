@@ -212,7 +212,7 @@ public final class OffscreenSplatRenderer {
                 throw PointSplatError.textureAllocationFailed
             }
             texture.label = "PointSplat resolve"
-            self.pointRunner = try Runner(device: device)
+            self.pointRunner = try Runner(configuration: .init(device: device))
             self.pointTexture = texture
             self.offscreenRenderer = nil
             self.gpuSortResources = nil
@@ -441,7 +441,7 @@ public final class OffscreenSplatRenderer {
     private static func makeImage(fromRGBA32Float texture: MTLTexture) throws -> CGImage {
         #if os(macOS)
         if texture.storageMode == .managed {
-            let runner = try Runner(device: texture.device)
+            let runner = try Runner(configuration: .init(device: texture.device))
             try runner.run(
                 ComputePass {
                     ComputeCommand { encoder in

@@ -18,7 +18,7 @@ struct GPUSortPrecisionTests {
             SparkSplat(position: simd_half3(0, 0, Float16(depth)), scale: simd_half3(repeating: 0.1), rotation: simd_half4(0, 0, 0, 1), color: simd_uchar4(255, 255, 255, 255))
         }
         let cloud = try GPUSplatCloud<SparkSplat>(device: device, splats: splats)
-        let runner = try Runner(device: device)
+        let runner = try Runner(configuration: .init(device: device))
         for precision: SplatSortPrecision in [.float16, .float32, .float16] {
             let resources = try GPUSortResources(device: device, capacity: cloud.count, slotCount: 1, precision: precision)
             let slot = resources.advance()

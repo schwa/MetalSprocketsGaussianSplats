@@ -28,7 +28,7 @@ struct GPUSortMultiCloudTests {
         let resources = try GPUSortResources(device: device, capacity: GPUSortResources.requiredCapacity(for: clouds), slotCount: 1, precision: precision)
         let slot = resources.advance()
         let pass = try GPUSplatSortComputePass(splatClouds: clouds, projectionMatrices: [.identity], modelMatrix: .identity, cameraMatrices: [.identity], cullEnabled: false, resources: resources, slotIndex: slot)
-        let runner = try Runner(device: device)
+        let runner = try Runner(configuration: .init(device: device))
         try runner.run(pass)
 
         let output = resources.slots[slot].output.unsafeMTLBuffer
@@ -60,7 +60,7 @@ struct GPUSortMultiCloudTests {
         let far = try GPUSplatCloud<SparkSplat>(device: device, splats: [red])
         let clouds = [near, far]
         let resources = try GPUSortResources(device: device, capacity: GPUSortResources.requiredCapacity(for: clouds), slotCount: 1)
-        let renderer = try OffscreenRenderer(size: CGSize(width: 64, height: 48), device: device)
+        let renderer = try OffscreenRenderer(size: CGSize(width: 64, height: 48), configuration: .init(device: device))
         let projection = PerspectiveProjection().projectionMatrix(aspectRatio: 64 / 48)
         let rendering = try renderer.render(
             GPUSortedSplatRenderPipeline(splatClouds: clouds, projectionMatrices: [projection], modelMatrix: .identity, cameraMatrices: [simd_float4x4(translation: [0, 0, 3])], drawableSize: [64, 48], resources: resources)

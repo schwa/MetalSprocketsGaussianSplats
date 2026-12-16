@@ -314,7 +314,7 @@ final class RunnerCache: @unchecked Sendable {
         if let cached = cache[key] {
             runner = cached
         } else {
-            runner = try Runner(device: device)
+            runner = try Runner(configuration: .init(device: device))
             cache[key] = runner
         }
         try runner.run(content())

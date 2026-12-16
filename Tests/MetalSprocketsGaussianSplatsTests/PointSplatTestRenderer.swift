@@ -21,7 +21,7 @@ final class PointSplatTestRenderer {
     private var planCounter: UInt64 = 0
 
     init(device: MTLDevice, width: Int, height: Int, supersampling: Int = 1, pointsPerThread: Int = 1, backgroundColor: SIMD3<Float> = .zero) throws {
-        runner = try Runner(device: device)
+        runner = try Runner(configuration: .init(device: device))
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba32Float, width: width, height: height, mipmapped: false)
         descriptor.usage = [.shaderWrite, .shaderRead]
         guard let texture = device.makeTexture(descriptor: descriptor) else {

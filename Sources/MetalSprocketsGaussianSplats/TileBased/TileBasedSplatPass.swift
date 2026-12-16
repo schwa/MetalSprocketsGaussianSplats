@@ -22,7 +22,6 @@ public struct TileBasedSplatPass: Element {
     private var showHeatMap: Bool
     private var colorLoadAction: MTLLoadAction?
     private var sortMetric: SplatSortMetric
-    var onFrameCompleted: (@Sendable (TileSplatResources) -> Void)?
     private var drawableSize: SIMD2<Float>
 
     @MSState private var resources: TileSplatResources
@@ -141,11 +140,6 @@ public struct TileBasedSplatPass: Element {
                 }
                 .useComputeResources([resources.tileCounters.unsafeMTLBuffer, resources.tileCountersReadback.unsafeMTLBuffer], usage: [.read, .write])
             }
-            // Labeled form selects the isolation-aware overload; a trailing closure picks the @Sendable one.
-            // swiftlint:disable:next trailing_closure
-            .onCommandBufferCompleted(perform: { [onFrameCompleted, resources] _ in
-                onFrameCompleted?(resources)
-            })
         }
     }
 

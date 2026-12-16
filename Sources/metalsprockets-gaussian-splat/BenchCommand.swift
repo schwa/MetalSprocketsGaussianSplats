@@ -179,7 +179,7 @@ struct BenchRunner {
             throw BenchCommand.BenchError(message: "No Metal device")
         }
         self.device = device
-        self.runner = try Runner(device: device)
+        self.runner = try Runner(configuration: .init(device: device))
         self.size = size
         self.frames = frames
         self.supersampling = supersampling

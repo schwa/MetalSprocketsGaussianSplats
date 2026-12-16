@@ -281,7 +281,7 @@ final class PointSplatWorkloadDistributor {
         if let existing = self.runner {
             runner = existing
         } else {
-            runner = try Runner(device: device, commandQueue: commandQueue)
+            runner = try Runner(configuration: .init(device: device, commandQueue: commandQueue))
             self.runner = runner
         }
         try runner.run(

@@ -151,7 +151,7 @@ struct GeneratedSplatCloudTests {
     @MainActor
     private func renderMultiCloud(_ clouds: [GPUSplatCloud<SparkSplat>], camera: simd_float4x4, projection: PerspectiveProjection) throws -> [UInt8] {
         let size = 64
-        let renderer = try OffscreenRenderer(size: CGSize(width: size, height: size), device: device)
+        let renderer = try OffscreenRenderer(size: CGSize(width: size, height: size), configuration: .init(device: device))
         renderer.renderPassDescriptor.colorAttachments[0].clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
         let projectionMatrix = projection.projectionMatrix(aspectRatio: 1)
         let resources = try GPUSortResources(device: device, capacity: GPUSortResources.requiredCapacity(for: clouds), slotCount: 1)

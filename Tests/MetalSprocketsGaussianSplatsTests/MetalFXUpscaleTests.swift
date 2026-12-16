@@ -45,7 +45,7 @@ struct MetalFXUpscaleTests {
         let device = try #require(MTLCreateSystemDefaultDevice())
         let splat = SparkSplat(position: simd_half3(0, 0, 0), scale: simd_half3(repeating: 0.5), rotation: simd_half4(0, 0, 0, 1), color: simd_uchar4(0, 255, 0, 255))
         let cloud = try GPUSplatCloud<SparkSplat>(device: device, splats: [splat])
-        let renderer = try OffscreenRenderer(size: CGSize(width: 128, height: 96), device: device)
+        let renderer = try OffscreenRenderer(size: CGSize(width: 128, height: 96), configuration: .init(device: device))
         let targets = try MetalFXUpscaleTargets(device: device)
         let resources = try GPUSortResources(device: device, capacity: cloud.count, slotCount: 1)
         let projection = PerspectiveProjection().projectionMatrix(aspectRatio: 128 / 96)
