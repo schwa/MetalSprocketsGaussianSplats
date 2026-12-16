@@ -20,9 +20,7 @@ import Splats
 ///
 /// Requires 64-bit atomics: Apple9 (A17/M3+) or Mac2 GPU family.
 public struct PointSplatComputePass: Element {
-    private var splats: MTLBuffer
-    private var splatCount: Int
-    private var packedBounds: GPSPackedSplatBounds?
+    private var source: PointSplatSource
     private var modelMatrix: simd_float4x4
     private var viewMatrix: simd_float4x4
     private var projectionMatrix: simd_float4x4
@@ -64,8 +62,7 @@ public struct PointSplatComputePass: Element {
         pointsPerThread: Int = 1
     ) {
         self.init(
-            splats: splatCloud.splats.unsafeMTLBuffer,
-            splatCount: splatCloud.count,
+            source: PointSplatSource(cloud: splatCloud),
             modelMatrix: modelMatrix,
             viewMatrix: viewMatrix,
             projectionMatrix: projectionMatrix,
@@ -117,9 +114,37 @@ public struct PointSplatComputePass: Element {
         supersampling: Int = 1,
         pointsPerThread: Int = 1
     ) {
-        self.splats = splats
-        self.splatCount = splatCount
-        self.packedBounds = packedBounds
+        self.init(
+            source: PointSplatSource(splats: splats, count: splatCount, packedBounds: packedBounds),
+            modelMatrix: modelMatrix,
+            viewMatrix: viewMatrix,
+            projectionMatrix: projectionMatrix,
+            frameSeed: frameSeed,
+            planKey: planKey,
+            outTexture: outTexture,
+            nearPlane: nearPlane,
+            farPlane: farPlane,
+            backgroundColor: backgroundColor,
+            supersampling: supersampling,
+            pointsPerThread: pointsPerThread
+        )
+    }
+
+    private init(
+        source: PointSplatSource,
+        modelMatrix: simd_float4x4,
+        viewMatrix: simd_float4x4,
+        projectionMatrix: simd_float4x4,
+        frameSeed: UInt32,
+        planKey: UInt64?,
+        outTexture: MTLTexture,
+        nearPlane: Float,
+        farPlane: Float,
+        backgroundColor: SIMD3<Float>,
+        supersampling: Int,
+        pointsPerThread: Int
+    ) {
+        self.source = source
         self.modelMatrix = modelMatrix
         self.viewMatrix = viewMatrix
         self.projectionMatrix = projectionMatrix
@@ -140,23 +165,24 @@ public struct PointSplatComputePass: Element {
         guard let device = environmentDevice else {
             throw MetalSprocketsError.missingEnvironment("device")
         }
-        if let resources, resources.device === device, resources.splatCount == splatCount, resources.width == outTexture.width, resources.height == outTexture.height, resources.supersampling == supersampling, resources.pointsPerThread == pointsPerThread, resources.backgroundColor == backgroundColor {
-            return resources
-        }
-        let newResources = try PointSplatResources(
+        let validated = try PointSplatResources.reusing(
+            resources,
             device: device,
-            drawableSize: SIMD2<Float>(Float(outTexture.width), Float(outTexture.height)),
-            splatCount: splatCount,
+            width: outTexture.width,
+            height: outTexture.height,
+            splatCount: source.count,
             supersampling: supersampling,
             pointsPerThread: pointsPerThread,
             backgroundColor: backgroundColor
         )
-        resources = newResources
-        return newResources
+        if validated !== resources {
+            resources = validated
+        }
+        return validated
     }
 
     private func validatedInputResidency(device: MTLDevice) throws -> ResourceCollection {
-        let current: [any MTLAllocation] = [splats, outTexture]
+        let current: [any MTLAllocation] = source.buffers + [outTexture]
         let currentIdentifiers = current.map { ObjectIdentifier($0) }
         let collection: ResourceCollection
         var previous: [any MTLAllocation] = []
@@ -183,32 +209,11 @@ public struct PointSplatComputePass: Element {
     public var body: some Element {
         get throws {
             let resources = try validatedResources()
-            let uniforms = PointSplatUniforms(
-                modelMatrix: modelMatrix,
-                viewMatrix: viewMatrix,
-                projectionMatrix: projectionMatrix,
-                drawableSize: SIMD2<Float>(Float(outTexture.width * supersampling), Float(outTexture.height * supersampling)),
-                nearPlane: nearPlane,
-                farPlane: farPlane,
-                splatCount: UInt32(splatCount),
-                frameSeed: frameSeed,
-                capacity: UInt32(resources.distributor.capacity),
-                supersampling: UInt32(supersampling),
-                pointsPerThread: UInt32(pointsPerThread),
-                cameraPosition: .zero,
-                shDegree: 0,
-                occlusionPhase: 0,
-                pyramidLevels: UInt32(resources.pyramidLevels),
-                packedSplats: packedBounds == nil ? 0 : 1,
-                // Offline path stays at rho = 0: principled convergence for
-                // ground-truth accumulation (RFC 0005 §4).
-                reuseFactor: 0
-            )
+            let uniforms = resources.uniforms(source: source, modelMatrix: modelMatrix, viewMatrix: viewMatrix, projectionMatrix: projectionMatrix, depthRange: nearPlane...farPlane, frameSeed: frameSeed)
             // Whole frame runs in one serial compute pass. The splat dispatches
             // are indirect from the GPU-side totals.
-            let plan = resources.framePlan(planKey: planKey, splats: splats)
             return try ComputePass(label: "PointSplat offscreen") {
-                try resources.frameElements(uniforms: uniforms, splats: splats, shBuffer: resources.dummySHBuffer, seed: frameSeed, packedBounds: packedBounds ?? GPSPackedSplatBounds(), plan: plan)
+                try resources.frameElements(source: source, uniforms: uniforms, seed: frameSeed, planKey: planKey)
                 // Resolve box-filters the framebuffer the frame work just wrote.
                 EncoderBarrier(after: .dispatch, before: .dispatch)
                 try resources.resolveElements(uniforms: uniforms, outTexture: outTexture)

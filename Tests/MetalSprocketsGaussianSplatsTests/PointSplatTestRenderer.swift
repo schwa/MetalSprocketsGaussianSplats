@@ -54,6 +54,24 @@ final class PointSplatTestRenderer {
         return texture
     }
 
+    func render(cloud: GPUSplatCloud<SparkSplat>, viewMatrix: simd_float4x4, projectionMatrix: simd_float4x4, frameSeed: UInt32) throws -> MTLTexture {
+        planCounter += 1
+        let pass = PointSplatComputePass(
+            splatCloud: cloud,
+            modelMatrix: .identity,
+            viewMatrix: viewMatrix,
+            projectionMatrix: projectionMatrix,
+            frameSeed: frameSeed,
+            planKey: planCounter,
+            outTexture: texture,
+            backgroundColor: backgroundColor,
+            supersampling: supersampling,
+            pointsPerThread: pointsPerThread
+        )
+        try runner.run(pass)
+        return texture
+    }
+
     func render(packed cloud: PackedSplatCloud, modelMatrix: simd_float4x4, viewMatrix: simd_float4x4, projectionMatrix: simd_float4x4, frameSeed: UInt32) throws -> MTLTexture {
         try render(splats: cloud.buffer, splatCount: cloud.count, packedBounds: cloud.bounds, modelMatrix: modelMatrix, viewMatrix: viewMatrix, projectionMatrix: projectionMatrix, frameSeed: frameSeed)
     }

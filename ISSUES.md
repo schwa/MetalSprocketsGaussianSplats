@@ -4053,12 +4053,13 @@ Expected: a GPU-sorted render path and view that take several clouds and depth-s
 ## 189: PointSplat has two diverging front ends (live pipeline vs offscreen compute pass)
 
 +++
-status: open
+status: closed
 priority: low
 kind: task
 labels: effort:m, area:pointsplat, refactor
 created: 2026-10-23T21:42:11Z
-updated: 2026-12-16T19:11:33Z
+updated: 2026-12-16T19:14:23Z
+closed: 2026-12-16T19:14:23Z
 +++
 
 PointSplatRenderPipeline (live, SplatView) and PointSplatComputePass (offscreen: CLI, bench, OffscreenSplatRenderer, tests) both wrap PointSplatResources.frameElements, but set it up separately. Features land in one front end and not the other.

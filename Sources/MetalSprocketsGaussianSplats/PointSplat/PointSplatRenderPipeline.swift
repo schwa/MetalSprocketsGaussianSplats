@@ -127,14 +127,20 @@ public struct PointSplatRenderPipeline: Element {
         guard let device = environmentDevice else {
             throw MetalSprocketsError.missingEnvironment("device")
         }
-        let width = max(Int(drawableSize.x), 1)
-        let height = max(Int(drawableSize.y), 1)
-        if let resources, resources.device === device, resources.splatCount == splatCloud.count, resources.width == width, resources.height == height, resources.supersampling == supersampling, resources.pointsPerThread == pointsPerThread {
-            return resources
+        let validated = try PointSplatResources.reusing(
+            resources,
+            device: device,
+            width: max(Int(drawableSize.x), 1),
+            height: max(Int(drawableSize.y), 1),
+            splatCount: splatCloud.count,
+            supersampling: supersampling,
+            pointsPerThread: pointsPerThread,
+            backgroundColor: .zero
+        )
+        if validated !== resources {
+            resources = validated
         }
-        let newResources = try PointSplatResources(device: device, drawableSize: drawableSize, splatCount: splatCloud.count, supersampling: supersampling, pointsPerThread: pointsPerThread)
-        resources = newResources
-        return newResources
+        return validated
     }
 
     public var body: some Element {
@@ -142,46 +148,17 @@ public struct PointSplatRenderPipeline: Element {
             let resources = try validatedResources()
             let width = resources.width
             let height = resources.height
-            let bufferWidth = width * supersampling
-            let bufferHeight = height * supersampling
+            let source = PointSplatSource(cloud: splatCloud)
             // Running mean: weight the new frame by 1/(n+1). Camera or model
             // motion reprojects history (#73). With reprojection disabled
             // (#74), motion hard-resets, so motion shows raw 1-SPP noise.
             let accumulation = resources.nextAccumulationStep(frameIndex: frameIndex, cameraMatrix: cameraMatrix, modelMatrix: modelMatrix, projectionMatrix: projectionMatrix, allowReprojection: reprojection)
-            // Temporal point reuse (RFC 0005 §4) is disabled. Seeding from
-            // the resolve chains seeded history recursively, so stale
-            // surfaces persist for several frames during rotation (#107).
-            let reuseFactor: Float = 0
-            let uniforms = PointSplatUniforms(
-                modelMatrix: modelMatrix,
-                viewMatrix: cameraMatrix.inverse,
-                projectionMatrix: projectionMatrix,
-                drawableSize: SIMD2<Float>(Float(bufferWidth), Float(bufferHeight)),
-                nearPlane: depthRange.lowerBound,
-                farPlane: depthRange.upperBound,
-                splatCount: UInt32(splatCloud.count),
-                frameSeed: frameIndex,
-                capacity: UInt32(resources.distributor.capacity),
-                supersampling: UInt32(supersampling),
-                pointsPerThread: UInt32(pointsPerThread),
-                cameraPosition: SIMD3<Float>(cameraMatrix.columns.3.x, cameraMatrix.columns.3.y, cameraMatrix.columns.3.z),
-                shDegree: UInt32(splatCloud.shCoefficients != nil ? splatCloud.shDegree : 0),
-                occlusionPhase: 0,
-                pyramidLevels: UInt32(resources.pyramidLevels),
-                packedSplats: 0,
-                reuseFactor: reuseFactor
-            )
-            let shBuffer = splatCloud.shCoefficients?.unsafeMTLBuffer ?? resources.dummySHBuffer
-            // Always nil while reuseFactor is pinned to 0 (#107). Reconstruct
-            // from accumulation.previousCameraMatrix/previousProjectionMatrix
-            // when re-enabling.
-            let seedReprojection: PointSplatResources.SeedReprojection? = nil
-            let plan = resources.framePlan(planKey: UInt64(frameIndex), splats: splatCloud.splats.unsafeMTLBuffer)
+            let uniforms = resources.uniforms(source: source, modelMatrix: modelMatrix, viewMatrix: cameraMatrix.inverse, projectionMatrix: projectionMatrix, depthRange: depthRange, frameSeed: frameIndex)
             try ComputePass(label: "PointSplat") {
                 // The framebuffer, counts, and accumulation textures have one copy only. Wait for the previous
                 // frame's compute and blit to finish with them (write-after-read).
                 QueueBarrier(after: [.dispatch, .fragment], before: .dispatch)
-                try resources.frameElements(uniforms: uniforms, splats: splatCloud.splats.unsafeMTLBuffer, shBuffer: shBuffer, seed: frameIndex, packedBounds: GPSPackedSplatBounds(), plan: plan, seedReprojection: seedReprojection)
+                try resources.frameElements(source: source, uniforms: uniforms, seed: frameIndex, planKey: UInt64(frameIndex))
                 EncoderBarrier(after: .dispatch, before: .dispatch)
                 try ComputePipeline(computeKernel: resolveKernel) {
                     try ComputeDispatch(threadsPerGrid: MTLSize(width: width, height: height, depth: 1), threadsPerThreadgroup: MTLSize(width: 16, height: 16, depth: 1))

@@ -76,6 +76,27 @@ struct PointSplatComputePassTests {
         #expect(corner.x < 0.05, "corner should be background, got \(corner)")
     }
 
+    // A gray splat with a strong degree-1 SH term along the view axis must not
+    // stay gray (#189: the offscreen pass ignored SH).
+    @Test("spherical harmonics change the color")
+    func sphericalHarmonicsApply() throws {
+        let size = 32
+        let splat = SparkSplat(position: simd_half3(0, 0, 0), scale: simd_half3(repeating: 0.5), rotation: simd_half4(0, 0, 0, 1), color: simd_uchar4(128, 128, 128, 255))
+        // Degree 1: three RGB coefficients. Only the z-term has green.
+        let coefficients: [Float] = [0, 0, 0, 0, 1, 0, 0, 0, 0]
+        let cloud = try GPUSplatCloud<SparkSplat>(device: device, splats: [splat], shCoefficients: coefficients, shDegree: 1)
+        let renderer = try PointSplatTestRenderer(device: device, width: size, height: size)
+        let (view, projection) = makeMatrices(size: size)
+        var accumulated = SIMD4<Float>.zero
+        let frames = 32
+        for frame in 0..<frames {
+            let texture = try renderer.render(cloud: cloud, viewMatrix: view, projectionMatrix: projection, frameSeed: UInt32(frame))
+            accumulated += readPixels(texture)[(size / 2) * size + size / 2]
+        }
+        let center = accumulated / Float(frames)
+        #expect(abs(center.y - center.x) > 0.1, "center \(center)")
+    }
+
     @Test("2x2 supersampling with K=4 converges on splat color")
     func supersampledConvergence() throws {
         let size = 64
