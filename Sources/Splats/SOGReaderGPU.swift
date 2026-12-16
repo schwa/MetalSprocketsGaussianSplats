@@ -75,11 +75,13 @@ public struct SOGReaderGPU {
         guard version <= 3 else {
             throw SplatsError.unsupportedVersion(UInt32(clamping: version))
         }
-        // v2 has rotations in quats.webp. v3 has them in the alpha channels.
+        // Rotations are in quats.webp. Pre-release v3 files have no quats
+        // texture and keep them in the alpha channels.
         let quatsFile = metadata.quats?.files.first
         if version < 3, quatsFile == nil {
             throw SplatsError.missingTexture("quats.webp")
         }
+        let v3AlphaRotation = version >= 3 && quatsFile == nil
 
         // Gather the image filenames. WebP decode dominates the load time, and
         // each image is independent. Extract serially (cheap), then decode and
@@ -95,7 +97,7 @@ public struct SOGReaderGPU {
             filenames.append(shN.files[0])
             filenames.append(shN.files[1])
         }
-        if version < 3, let quatsFile {
+        if let quatsFile {
             filenames.append(quatsFile)
         }
 
@@ -106,8 +108,8 @@ public struct SOGReaderGPU {
         let sh0 = textures[3]
         let shCentroidsTex: MTLTexture? = hasSH ? textures[4] : nil
         let shLabelsTex: MTLTexture? = hasSH ? textures[5] : nil
-        // v3 has no quats texture. Bind any texture; the kernel does not read it.
-        let quats = version < 3 ? textures[textures.count - 1] : sh0
+        // Without a quats texture, bind any texture; the kernel does not read it.
+        let quats = quatsFile != nil ? textures[textures.count - 1] : sh0
 
         let splatTexWidth = meansLow.width
 
@@ -149,6 +151,7 @@ public struct SOGReaderGPU {
             meansMin: SIMD3<Float>(metadata.means.mins[0], metadata.means.mins[1], metadata.means.mins[2]),
             meansMax: SIMD3<Float>(metadata.means.maxs[0], metadata.means.maxs[1], metadata.means.maxs[2]),
             version: UInt32(version),
+            v3AlphaRotation: v3AlphaRotation ? 1 : 0,
             shDegree: UInt32(shDegree),
             shNumCoeffs: UInt32(shNumCoeffs),
             shFileCoeffs: UInt32(shFileCoeffs),

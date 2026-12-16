@@ -1,4 +1,4 @@
-# Makes the SOG v3 test fixtures. Needs splat-transform 3.11+ (npx).
+# Makes the SOG v3 test fixtures. Needs npx (splat-transform 3.13.1 and 3.11.1).
 #
 #   uv run Tests/MetalSprocketsGaussianSplatsTests/Fixtures/gen-sog-v3.py
 #
@@ -39,11 +39,14 @@ with ply.open("wb") as file:
     for row in rows:
         file.write(struct.pack(f"<{len(row)}f", *row))
 
-def convert(source: Path, destination: Path, *extra: str) -> None:
-    subprocess.run(["npx", "--yes", "@playcanvas/splat-transform@3.11.1", "-w", *extra, str(source), str(destination)], check=True)
+def convert(source: Path, destination: Path, *extra: str, version: str = "3.13.1") -> None:
+    subprocess.run(["npx", "--yes", f"@playcanvas/splat-transform@{version}", "-w", *extra, str(source), str(destination)], check=True)
 
 convert(ply, here / "sog-v3-sh4.sog")
 convert(ply, here / "sog-v3-sh4.v2.sog", "--sog-version", "2")
 convert(here / "test-ring.sog", here / "test-ring.v3.sog")
 convert(here / "test-ring.sog", here / "test-ring.v2.sog", "--sog-version", "2")
+# 3.11 writes the pre-release v3 layout: rotations in the alpha of means_l, means_u and scales.
+convert(ply, here / "sog-v3-sh4.v3-alpha.sog", version="3.11.1")
+convert(here / "test-ring.sog", here / "test-ring.v3-alpha.sog", version="3.11.1")
 ply.unlink()

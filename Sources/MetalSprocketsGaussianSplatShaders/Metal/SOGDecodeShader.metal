@@ -60,7 +60,7 @@ namespace SOGDecodeShader {
         float logZ = params.meansMin.z + tz * (params.meansMax.z - params.meansMin.z);
         float3 position = float3(invLog(logX), invLog(logY), invLog(logZ));
 
-        // Scale: codebook lookup per channel, then exp. In v3, alpha holds rotation.
+        // Scale: codebook lookup per channel, then exp.
         uint4 s = scales.read(c);
         float3 scale = float3(
             exp(scalesCodebook[s.x]),
@@ -70,9 +70,11 @@ namespace SOGDecodeShader {
 
         float4 rot;
         if (params.version >= 3) {
-            // v3: 24-bit exponential map in the alpha of means_l, means_u and scales.
+            // v3: 24-bit exponential map in the RGB of quats.webp. Pre-release
+            // files keep it in the alpha of means_l, means_u and scales instead.
             // p = (2/π)·θ·v/|v| with θ the half angle; each byte is (b - 128) / 127.
-            float3 p = (float3(float(low.w), float(high.w), float(s.w)) - 128.0) / 127.0;
+            uint3 bytes = params.v3AlphaRotation != 0 ? uint3(low.w, high.w, s.w) : quats.read(c).xyz;
+            float3 p = (float3(bytes) - 128.0) / 127.0;
             float r = length(p);
             float theta = M_PI_2_F * r;
             float k = r > 0.0 ? sin(theta) / r : 0.0;

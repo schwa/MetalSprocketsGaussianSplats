@@ -53,7 +53,11 @@ struct SOGReaderGPUTests {
     // The same scene written by splat-transform as v2 and v3. Positions, scales
     // and colors are coded the same way, so they must match. Rotations differ
     // only by quantization (v2 smallest-three vs v3 24-bit exponential map).
-    @Test("v3 decodes like the same scene in v2", arguments: [("test-ring.v3", "test-ring.v2"), ("sog-v3-sh4", "sog-v3-sh4.v2")])
+    // The v3-alpha files use the pre-release layout with rotations in alpha.
+    @Test("v3 decodes like the same scene in v2", arguments: [
+        ("test-ring.v3", "test-ring.v2"), ("sog-v3-sh4", "sog-v3-sh4.v2"),
+        ("test-ring.v3-alpha", "test-ring.v2"), ("sog-v3-sh4.v3-alpha", "sog-v3-sh4.v2")
+    ])
     func version3MatchesVersion2(v3Name: String, v2Name: String) throws {
         let device = try #require(MTLCreateSystemDefaultDevice())
         let v3 = try SOGReaderGPU(device: device).read(url: try fixture(v3Name))

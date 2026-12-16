@@ -12,6 +12,7 @@ struct SOGDecodeParams {
     simd_float3 meansMax;        // means maxs (per axis)
 
     unsigned int version;        // SOG format version (2 or 3)
+    unsigned int v3AlphaRotation; // 1 = pre-release v3: exp-map rotation in the alpha of means_l, means_u, scales
 
     unsigned int shDegree;       // 0 = no higher-order SH, else 1..3 (bands above 3 are dropped)
     unsigned int shNumCoeffs;    // coefficients per splat for shDegree (3, 8, or 15)

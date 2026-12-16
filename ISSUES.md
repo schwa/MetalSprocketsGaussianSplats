@@ -4441,12 +4441,13 @@ MSGS clamps mass to 1 (`SOGDecodeShader.metal`, v3 alpha path) and renders a nor
 ## 207: SOG v3 rotations decoded from the wrong textures (pre-release layout)
 
 +++
-status: open
+status: closed
 priority: high
 kind: bug
 labels: effort:s, area:sog
 created: 2026-12-16T18:16:32Z
-updated: 2026-12-16T18:19:41Z
+updated: 2026-12-16T18:21:17Z
+closed: 2026-12-16T18:21:17Z
 +++
 
 MSGS reads SOG v3 rotations from the alpha channels of `means_l`, `means_u` and `scales` (`SOGReaderGPU.swift:78`, `SOGDecodeShader.metal` v3 branch). That was the layout in the original v3 proposal (playcanvas/splat-transform#362). Before release it changed: splat-transform PR #379 (merged 2026-11-12) moved the same 24-bit exp-map rotation into the RGB of `quats.webp`, with alpha fixed at 255. Current writers use the new layout: splat-transform 3.13.x and Gaussian-Splat-Lite >= 1.9.0 (CHANGELOG lists it as breaking).
