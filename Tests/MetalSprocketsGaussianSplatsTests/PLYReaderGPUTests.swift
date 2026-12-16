@@ -43,5 +43,31 @@ struct PLYReaderGPUTests {
             #expect(abs(cpuSH[index] - gpuSH[index]) < 1e-5)
         }
     }
+
+    // f_rest is channel-major with 24 coefficients per channel. Only the first
+    // 15 per channel are kept, and G and B must come from their own blocks.
+    @Test("Degree 4 PLY keeps the degree 3 coefficients of each channel")
+    func degreeFourCoefficients() throws {
+        let names = ["x", "y", "z", "scale_0", "scale_1", "scale_2", "rot_0", "rot_1", "rot_2", "rot_3", "f_dc_0", "f_dc_1", "f_dc_2", "opacity"]
+            + (0..<72).map { "f_rest_\($0)" }
+        let header = "ply\nformat binary_little_endian 1.0\nelement vertex 1\n" + names.map { "property float \($0)\n" }.joined() + "end_header\n"
+        let values: [Float] = [0, 0, 0, -3, -3, -3, 1, 0, 0, 0, 0, 0, 0, 0] + (0..<72).map(Float.init)
+        var data = Data(header.utf8)
+        values.withUnsafeBytes { data.append(contentsOf: $0) }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("degree4-\(UUID().uuidString).ply")
+        try data.write(to: url)
+        defer {
+            try? FileManager.default.removeItem(at: url)
+        }
+
+        let device = try #require(MTLCreateSystemDefaultDevice())
+        let result = try PLYReaderGPU(device: device).read(url: url)
+        #expect(result.shDegree == 3)
+        let coefficients = Array(result.shCoefficients)
+        #expect(coefficients.count == 45)
+        for index in 0..<min(15, coefficients.count / 3) {
+            #expect(Array(coefficients[(index * 3)..<(index * 3 + 3)]) == [Float(index), Float(24 + index), Float(48 + index)])
+        }
+    }
 }
 #endif

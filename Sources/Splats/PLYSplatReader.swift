@@ -29,7 +29,7 @@ public struct PLYSplatReader: SplatReaderProtocol {
         guard let element = plyReader.primaryElement else {
             throw SplatsError.noElements
         }
-        let layout = Layout(properties: element.properties, degree: shDegree)
+        let layout = Layout(properties: element.properties)
         guard layout.x != nil, layout.y != nil, layout.z != nil else {
             throw SplatsError.invalidRecord(0)
         }
@@ -74,7 +74,7 @@ public struct PLYSplatReader: SplatReaderProtocol {
         var rot: [Int?]
         var fRest: [Int?]
 
-        init(properties: [PLYReader.Property], degree: UInt8) {
+        init(properties: [PLYReader.Property]) {
             let available = Set(properties.compactMap { property -> String? in
                 if case .scalar = property.kind {
                     return property.name
@@ -104,18 +104,7 @@ public struct PLYSplatReader: SplatReaderProtocol {
             alpha = index("alpha")
             rot = [index("rot_0"), index("rot_1"), index("rot_2"), index("rot_3")]
 
-            let numCoeffs: Int
-            switch degree {
-            case 1:
-                numCoeffs = 3
-            case 2:
-                numCoeffs = 8
-            case 3:
-                numCoeffs = 15
-            default:
-                numCoeffs = 0
-            }
-            fRest = (0..<(numCoeffs * 3)).map { index("f_rest_\($0)") }
+            fRest = PLYSplatReader.shPropertyNames(propertyNames: available).map { index($0) }
             propertyNames = names
         }
 
@@ -203,30 +192,43 @@ public struct PLYSplatReader: SplatReaderProtocol {
 
     // MARK: - Private
 
-    /// Finds the SH degree from the `f_rest_N` properties in the file.
-    ///
-    /// The 3DGS PLY format stores the DC term in `f_dc_0`, `f_dc_1`, and `f_dc_2`.
-    /// It stores the higher-order coefficients in `f_rest_0` to `f_rest_N`.
-    /// Each degree adds coefficients per channel: 3 for l=1, 5 for l=2, 7 for l=3.
-    /// So degree 1 has 9 `f_rest` values, degree 2 has 24, and degree 3 has 45.
     private static func detectSHDegree(from reader: PLYReader) -> UInt8 {
         guard let element = reader.primaryElement else {
             return 0
         }
+        return shLayout(propertyNames: Set(element.properties.map(\.name))).degree
+    }
 
-        let propertyNames = Set(element.properties.map(\.name))
+    // f_rest holds the higher-order SH coefficients channel-major: all R, then
+    // all G, then all B. Each degree adds 3, 5, 7, then 9 per channel. The
+    // renderer stops at degree 3, so a degree 4 file keeps the first 15 per
+    // channel, but the channel stride stays the file's (24).
+    static func shLayout(propertyNames: Set<String>) -> (degree: UInt8, coefficientsPerChannel: Int) {
+        var restCount = 0
+        while propertyNames.contains("f_rest_\(restCount)") {
+            restCount += 1
+        }
+        let coefficientsPerChannel = restCount / 3
+        let degree: UInt8 = switch coefficientsPerChannel {
+        case 15...:
+            3
+        case 8...:
+            2
+        case 3...:
+            1
+        default:
+            0
+        }
+        return (degree, coefficientsPerChannel)
+    }
 
-        if propertyNames.contains("f_rest_44") {
-            return 3
+    // The f_rest names to read for the decoded degree: R block, then G, then B.
+    static func shPropertyNames(propertyNames: Set<String>) -> [String] {
+        let layout = shLayout(propertyNames: propertyNames)
+        let count = [0, 3, 8, 15][Int(layout.degree)]
+        return (0..<3).flatMap { channel in
+            (0..<count).map { "f_rest_\(channel * layout.coefficientsPerChannel + $0)" }
         }
-        if propertyNames.contains("f_rest_23") {
-            return 2
-        }
-        if propertyNames.contains("f_rest_8") {
-            return 1
-        }
-
-        return 0
     }
 }
 

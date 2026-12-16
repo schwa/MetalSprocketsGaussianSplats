@@ -4387,12 +4387,13 @@ Open questions:
 ## 205: SH degree 4 splats are loaded as degree 3 with corrupted coefficients
 
 +++
-status: open
+status: closed
 priority: medium
 kind: bug
 labels: effort:s, area:io
 created: 2026-12-16T18:13:20Z
-updated: 2026-12-16T18:19:41Z
+updated: 2026-12-16T18:22:54Z
+closed: 2026-12-16T18:22:54Z
 +++
 
 Files with 4 SH bands (24 f_rest coefficients per channel) are reported and rendered as SH degree 3.

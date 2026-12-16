@@ -54,13 +54,14 @@ public struct PLYReaderGPU {
             byteOffset += type.size
         }
 
-        let shDegree: UInt8 = if propertyOffsets["f_rest_44"] != nil { 3 } else if propertyOffsets["f_rest_23"] != nil { 2 } else if propertyOffsets["f_rest_8"] != nil { 1 } else { 0 }
+        let propertyNames = Set(propertyOffsets.keys)
+        let shDegree = PLYSplatReader.shLayout(propertyNames: propertyNames).degree
         let coefficientCount = [0, 3, 8, 15][Int(shDegree)]
         let names = [
             "x", "y", "z", "scale_0", "scale_1", "scale_2",
             "f_dc_0", "f_dc_1", "f_dc_2", "red", "green", "blue",
             "opacity", "alpha", "rot_0", "rot_1", "rot_2", "rot_3"
-        ] + (0..<(coefficientCount * 3)).map { "f_rest_\($0)" }
+        ] + PLYSplatReader.shPropertyNames(propertyNames: propertyNames)
         let offsets = names.map { propertyOffsets[$0]?.0 ?? -1 }
         let types = names.map { propertyOffsets[$0]?.1 ?? 0 }
 
