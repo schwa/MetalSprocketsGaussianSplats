@@ -1,4 +1,6 @@
 #if !arch(x86_64)
+import CoreGraphics
+import GeometryLite3D
 import Metal
 import MetalSprockets
 @testable import MetalSprocketsGaussianSplats
@@ -44,6 +46,31 @@ struct GPUSortMultiCloudTests {
         let pairs = indices.map { [Int($0.cloudIndex), Int($0.splatIndex)] }
         // Back to front (most negative view z first): -5, -4, -3, -2, -1.
         #expect(pairs == [[0, 2], [1, 1], [0, 1], [1, 0], [0, 0]])
+    }
+
+    // Cloud 0 is nearer to the camera but first in draw order. Drawing the
+    // clouds one after the other would put cloud 1 on top.
+    @Test
+    @MainActor
+    func pipelineRendersCloudsInMergedOrder() throws {
+        let device = try #require(MTLCreateSystemDefaultDevice())
+        let green = SparkSplat(position: simd_half3(0, 0, 0), scale: simd_half3(repeating: 0.5), rotation: simd_half4(0, 0, 0, 1), color: simd_uchar4(0, 255, 0, 255))
+        let red = SparkSplat(position: simd_half3(0, 0, 0), scale: simd_half3(repeating: 0.5), rotation: simd_half4(0, 0, 0, 1), color: simd_uchar4(255, 0, 0, 255))
+        let near = try GPUSplatCloud<SparkSplat>(device: device, splats: [green], modelTransform: simd_float4x4(translation: [0, 0, 1]))
+        let far = try GPUSplatCloud<SparkSplat>(device: device, splats: [red])
+        let clouds = [near, far]
+        let resources = try GPUSortResources(device: device, capacity: GPUSortResources.requiredCapacity(for: clouds), slotCount: 1)
+        let renderer = try OffscreenRenderer(size: CGSize(width: 64, height: 48), device: device)
+        let projection = PerspectiveProjection().projectionMatrix(aspectRatio: 64 / 48)
+        let rendering = try renderer.render(
+            GPUSortedSplatRenderPipeline(splatClouds: clouds, projectionMatrices: [projection], modelMatrix: .identity, cameraMatrices: [simd_float4x4(translation: [0, 0, 3])], drawableSize: [64, 48], resources: resources)
+        )
+        let image = try rendering.texture.toCGImage()
+        let context = try #require(CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.draw(image, in: CGRect(x: -32, y: -24, width: 64, height: 48))
+        let pixel = try #require(context.data?.assumingMemoryBound(to: UInt8.self))
+        #expect(pixel[1] > 128, "green \(pixel[1])")
+        #expect(pixel[0] < 64, "red \(pixel[0])")
     }
 }
 #endif

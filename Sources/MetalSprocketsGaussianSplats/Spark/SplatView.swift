@@ -42,7 +42,9 @@ import SwiftUI
 /// Until the fix lands upstream, put the UI controls in an `.overlay` instead of
 /// a toolbar, like the demo app does.
 public struct SplatView: View {
-    private let splatCloud: GPUSplatCloud<SparkSplat>
+    private let splatClouds: [GPUSplatCloud<SparkSplat>]
+    // The tile, stochastic, and Point renderers draw only the first cloud.
+    private var splatCloud: GPUSplatCloud<SparkSplat> { splatClouds[0] }
     private let cameraMatrix: simd_float4x4
     private let modelMatrix: simd_float4x4
     private let projection: PerspectiveProjection
@@ -89,7 +91,34 @@ public struct SplatView: View {
             depthMode: .standard(zClip: 0.01 ... 1_000)
         )
     ) {
-        self.splatCloud = splatCloud
+        self.init(
+            splatClouds: [splatCloud],
+            cameraMatrix: cameraMatrix,
+            modelMatrix: modelMatrix,
+            sortPrecision: sortPrecision,
+            sortMetric: sortMetric,
+            metalFXScale: metalFXScale,
+            projection: projection
+        )
+    }
+
+    /// Creates a `SplatView` that depth-sorts several clouds together. Only
+    /// ``SplatRenderer/sparkGPU`` draws all of them; the other renderers draw
+    /// the first cloud.
+    public init(
+        splatClouds: [GPUSplatCloud<SparkSplat>],
+        cameraMatrix: simd_float4x4,
+        modelMatrix: simd_float4x4 = .identity,
+        sortPrecision: SplatSortPrecision = .float16,
+        sortMetric: SplatSortMetric = .viewDepth,
+        metalFXScale: Float = 1,
+        projection: PerspectiveProjection = PerspectiveProjection(
+            verticalAngleOfView: .degrees(60),
+            depthMode: .standard(zClip: 0.01 ... 1_000)
+        )
+    ) {
+        precondition(!splatClouds.isEmpty, "Must have at least one splat cloud")
+        self.splatClouds = splatClouds
         self.cameraMatrix = cameraMatrix
         self.modelMatrix = modelMatrix
         self.projection = projection
@@ -97,7 +126,7 @@ public struct SplatView: View {
         self.sortMetric = sortMetric
         let device = MTLCreateSystemDefaultDevice()!
         self.device = device
-        _sortResources = State(initialValue: try! GPUSortResources(device: device, capacity: splatCloud.count, precision: sortPrecision))
+        _sortResources = State(initialValue: try! GPUSortResources(device: device, capacity: GPUSortResources.requiredCapacity(for: splatClouds), precision: sortPrecision))
         let useMetalFX = metalFXScale > 1 && MetalFXUpscale.isSupported(device: device)
         _metalFXTargets = State(initialValue: useMetalFX ? try? MetalFXUpscaleTargets(device: device) : nil)
     }
@@ -113,10 +142,10 @@ public struct SplatView: View {
                     let inputSize = SIMD2<Int>(max(1, Int((size.x / metalFXScale).rounded())), max(1, Int((size.y / metalFXScale).rounded())))
                     try MetalFXUpscaledContent(targets: metalFXTargets, inputSize: inputSize, outputSize: outputSize, pixelFormat: .bgra8Unorm_srgb) {
                         try GPUSortedSplatRenderPipeline(
-                            splatCloud: splatCloud,
-                            projectionMatrix: projectionMatrix,
+                            splatClouds: splatClouds,
+                            projectionMatrices: [projectionMatrix],
                             modelMatrix: modelMatrix,
-                            cameraMatrix: cameraMatrix,
+                            cameraMatrices: [cameraMatrix],
                             drawableSize: SIMD2<Float>(inputSize),
                             sortMetric: sortMetric,
                             resources: sortResources
@@ -124,10 +153,10 @@ public struct SplatView: View {
                     }
                 } else {
                     try GPUSortedSplatRenderPipeline(
-                        splatCloud: splatCloud,
-                        projectionMatrix: projectionMatrix,
+                        splatClouds: splatClouds,
+                        projectionMatrices: [projectionMatrix],
                         modelMatrix: modelMatrix,
-                        cameraMatrix: cameraMatrix,
+                        cameraMatrices: [cameraMatrix],
                         drawableSize: size,
                         sortMetric: sortMetric,
                         resources: sortResources
@@ -187,6 +216,16 @@ public struct SplatView: View {
                 }
             }
         }
+        .overlay(alignment: .top) {
+            if splatClouds.count > 1, renderer != .sparkGPU {
+                Text("Only the Spark GPU renderer draws multiple clouds. Showing the first.")
+                    .font(.caption)
+                    .padding(8)
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 8))
+                    .foregroundStyle(.white)
+                    .padding()
+            }
+        }
         .overlay(alignment: .bottomLeading) {
             if renderer == .tileBased {
                 Text("Work in progress")
@@ -210,7 +249,7 @@ public struct SplatView: View {
             }
             if renderer == .sparkGPU {
                 TimelineView(.periodic(from: .now, by: 0.25)) { _ in
-                    let total = splatCloud.count
+                    let total = splatClouds.reduce(0) { $0 + $1.count }
                     let survivors = min(sortResources.lastSurvivorCount, total)
                     let culledPercent = total > 0 ? Double(total - survivors) / Double(total) * 100 : 0
                     Group {

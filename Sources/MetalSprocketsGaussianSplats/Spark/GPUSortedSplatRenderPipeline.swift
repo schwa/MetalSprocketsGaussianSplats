@@ -33,7 +33,7 @@ import Splats
 /// - Important: The frames-in-flight count of the caller must not be more than
 ///   ``GPUSortResources/slotCount`` (default 3). If it is more, the slots race.
 public struct GPUSortedSplatRenderPipeline: Element {
-    var splatCloud: GPUSplatCloud<SparkSplat>
+    var splatClouds: [GPUSplatCloud<SparkSplat>]
     var projectionMatrices: [simd_float4x4]
     var modelMatrix: simd_float4x4
     var cameraMatrices: [simd_float4x4]
@@ -90,9 +90,40 @@ public struct GPUSortedSplatRenderPipeline: Element {
         sortMetric: SplatSortMetric = .viewDepth,
         resources: GPUSortResources
     ) throws {
+        try self.init(
+            splatClouds: [splatCloud],
+            projectionMatrices: projectionMatrices,
+            modelMatrix: modelMatrix,
+            cameraMatrices: cameraMatrices,
+            drawableSize: drawableSize,
+            convertSRGBToLinear: convertSRGBToLinear,
+            useSphericalHarmonics: useSphericalHarmonics,
+            cullEnabled: cullEnabled,
+            guardBand: guardBand,
+            sortMetric: sortMetric,
+            resources: resources
+        )
+    }
+
+    /// Creates a pipeline that depth-sorts several clouds together. Each cloud
+    /// keeps its own transform and SH palette. Supports one or two views.
+    public init(
+        splatClouds: [GPUSplatCloud<SparkSplat>],
+        projectionMatrices: [simd_float4x4],
+        modelMatrix: simd_float4x4,
+        cameraMatrices: [simd_float4x4],
+        drawableSize: SIMD2<Float>,
+        convertSRGBToLinear: Bool = true,
+        useSphericalHarmonics: Bool? = nil,
+        cullEnabled: Bool = true,
+        guardBand: Float = 0.2,
+        sortMetric: SplatSortMetric = .viewDepth,
+        resources: GPUSortResources
+    ) throws {
+        precondition(!splatClouds.isEmpty, "Must have at least one splat cloud")
         precondition(!projectionMatrices.isEmpty, "Must have at least one projection matrix")
         precondition(projectionMatrices.count == cameraMatrices.count, "projectionMatrices and cameraMatrices must have the same count")
-        self.splatCloud = splatCloud
+        self.splatClouds = splatClouds
         self.projectionMatrices = projectionMatrices
         self.modelMatrix = modelMatrix
         self.cameraMatrices = cameraMatrices
@@ -103,14 +134,14 @@ public struct GPUSortedSplatRenderPipeline: Element {
         self.guardBand = guardBand
         self.sortMetric = sortMetric
         self.resources = resources
-        try resources.ensure(capacity: splatCloud.count)
+        try resources.ensure(capacity: GPUSortResources.requiredCapacity(for: splatClouds))
         // Advance the frame slot here, not in body. The element is constructed
         // once per frame. The body can be re-evaluated many times through
         // diffing and re-expansion, which uses up the frames-in-flight slots.
         slotIndex = resources.advance()
         sortedIndices = resources.makeIndices(
             slot: slotIndex,
-            count: splatCloud.count,
+            count: splatClouds.reduce(0) { $0 + $1.count },
             parameters: SortParameters(camera: cameraMatrices[0], model: modelMatrix)
         )
     }
@@ -122,7 +153,7 @@ public struct GPUSortedSplatRenderPipeline: Element {
         get throws {
             let viewCount = cameraMatrices.count
             try GPUSplatSortComputePass(
-                splatCloud: splatCloud,
+                splatClouds: splatClouds,
                 projectionMatrices: projectionMatrices,
                 modelMatrix: modelMatrix,
                 cameraMatrices: cameraMatrices,
@@ -135,7 +166,7 @@ public struct GPUSortedSplatRenderPipeline: Element {
 
             try RenderPass {
                 try SparkSplatRenderPipeline(
-                    splatCloud: splatCloud,
+                    splatClouds: splatClouds,
                     projectionMatrices: projectionMatrices,
                     modelMatrix: modelMatrix,
                     cameraMatrices: cameraMatrices,
